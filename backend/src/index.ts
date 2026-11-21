@@ -38,6 +38,7 @@ import { parseCookies, SESSION_COOKIE } from './services/sessionService';
 import { autenticarChaveMcp } from './services/mcpKeyService';
 import { iniciarRetencaoAuditoria } from './services/auditService';
 import { mapRouter } from './routes/map';
+import { criarStatusRouter } from './routes/status';
 
 dotenv.config();
 
@@ -173,6 +174,8 @@ app.post('/api/mcp', mcpLimiter, async (req, res) => {
   await mcp.connect(transport);
   await transport.handleRequest(req, res, req.body);
 });
+
+app.use('/api/status', criarStatusRouter());
 
 app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
 

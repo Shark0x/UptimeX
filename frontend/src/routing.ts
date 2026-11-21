@@ -1,7 +1,7 @@
 // Roteamento leve baseado em History API + URLSearchParams
 // Sem dependências externas, apenas sincronização URL ↔ estado
 
-export type Vista = 'home' | 'macro' | 'empresas' | 'mapa' | 'antenas' | 'antenas-tv' | 'empresa' | 'admin';
+export type Vista = 'home' | 'comando' | 'macro' | 'empresas' | 'mapa' | 'antenas' | 'antenas-tv' | 'empresa' | 'admin';
 export type SubAba = 'status' | 'topologia' | 'links' | 'historico';
 export type Periodo = '7d' | '30d' | '90d';
 
@@ -33,9 +33,15 @@ export function parseUrl(): RouteState {
     return { vista: 'home', periodo: parsePeriodo(search.get('periodo')) };
   }
 
-  // /macro → visão macro consolidada (PainelMacro)
+  // /comando → Centro de Operação (fusão Painel + Visão Macro)
+  if (path === '/comando') {
+    return { vista: 'comando' };
+  }
+
+  // /macro (legado) → fundido na Home (Centro de Operação)
   if (path === '/macro') {
-    return { vista: 'macro' };
+    window.history.replaceState(null, '', '/');
+    return { vista: 'home' };
   }
 
   // /empresas → dashboard (configuração)
@@ -84,6 +90,8 @@ export function buildUrl(state: RouteState): string {
   switch (state.vista) {
     case 'home':
       return state.periodo ? `/?periodo=${state.periodo}` : '/';
+    case 'comando':
+      return '/comando';
     case 'macro':
       return '/macro';
     case 'empresas':

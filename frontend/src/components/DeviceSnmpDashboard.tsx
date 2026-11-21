@@ -128,6 +128,15 @@ const ROTULO_STATUS: Record<string, string> = {
   ok: 'coletando', erro: 'erro', stale: 'atrasada', sem_credencial: 'sem credencial', pendente: 'aguardando',
 };
 
+// Intervalos de auto-atualização (estilo Grafana). 0 = desligado.
+const REFRESH_OPCOES: { v: number; r: string }[] = [
+  { v: 0, r: 'Off' },
+  { v: 10000, r: '10s' },
+  { v: 30000, r: '30s' },
+  { v: 60000, r: '1m' },
+  { v: 300000, r: '5m' },
+];
+
 export function DeviceSnmpDashboard({ dispositivo }: { dispositivo: Dispositivo }) {
   const dispositivoId = dispositivo.id;
   const { usuario } = useAuth();
@@ -141,9 +150,17 @@ export function DeviceSnmpDashboard({ dispositivo }: { dispositivo: Dispositivo 
   const [mostrarTodas, setMostrarTodas] = useState(false);
   const [carregando, setCarregando] = useState(true);
   const [coletando, setColetando] = useState(false);
+  const [atualizando, setAtualizando] = useState(false);
+  const [ultimaAtualizacao, setUltimaAtualizacao] = useState<number>(Date.now());
+  const [agora, setAgora] = useState(Date.now());
+  const [intervaloMs, setIntervaloMs] = useState<number>(() => {
+    const salvo = Number(localStorage.getItem('snmp-refresh-ms'));
+    return Number.isFinite(salvo) && salvo > 0 ? salvo : 0;
+  });
 
-  async function carregar() {
-    setCarregando(true);
+  // silencioso: re-busca sem trocar o painel pelo skeleton (auto-refresh/atualizar).
+  async function carregar(silencioso = false) {
+    if (!silencioso) setCarregando(true);
     const [est, ifs, rec] = await Promise.all([
       api.snmpEstado(dispositivoId).catch(() => null),
       api.snmpInterfaces(dispositivoId).catch(() => [] as SnmpInterface[]),
@@ -159,7 +176,19 @@ export function DeviceSnmpDashboard({ dispositivo }: { dispositivo: Dispositivo 
         .sort((a, b) => (b.in_bps ?? 0) + (b.out_bps ?? 0) - ((a.in_bps ?? 0) + (a.out_bps ?? 0)))[0];
       return fisicaComTrafego?.if_index ?? ifs[0]?.if_index ?? null;
     });
-    setCarregando(false);
+    setUltimaAtualizacao(Date.now());
+    if (!silencioso) setCarregando(false);
+  }
+
+  async function atualizar() {
+    setAtualizando(true);
+    try { await carregar(true); } finally { setAtualizando(false); }
+  }
+
+  function mudarIntervalo(v: number) {
+    setIntervaloMs(v);
+    if (v > 0) localStorage.setItem('snmp-refresh-ms', String(v));
+    else localStorage.removeItem('snmp-refresh-ms');
   }
 
   useEffect(() => { setIfSelecionada(null); carregar(); /* eslint-disable-next-line */ }, [dispositivoId]);
@@ -171,6 +200,20 @@ export function DeviceSnmpDashboard({ dispositivo }: { dispositivo: Dispositivo 
       .then((h) => ativo && setTrafego(h)).catch(() => ativo && setTrafego([]));
     return () => { ativo = false; };
   }, [dispositivoId, ifSelecionada, estado?.ultima_coleta_at]);
+
+  // Auto-refresh estilo Grafana: re-busca no intervalo escolhido (sem skeleton).
+  useEffect(() => {
+    if (intervaloMs <= 0) return;
+    const id = window.setInterval(() => { atualizar(); }, intervaloMs);
+    return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [intervaloMs, dispositivoId]);
+
+  // Relógio leve só pro rótulo "atualizado há Xs".
+  useEffect(() => {
+    const id = window.setInterval(() => setAgora(Date.now()), 5000);
+    return () => window.clearInterval(id);
+  }, []);
 
   async function coletarAgora() {
     setColetando(true);
@@ -201,6 +244,9 @@ export function DeviceSnmpDashboard({ dispositivo }: { dispositivo: Dispositivo 
   const status = estado?.status ?? 'pendente';
   const badge = estado?.atrasada && status === 'ok' ? 'stale' : status;
 
+  const segDesde = Math.max(0, Math.floor((agora - ultimaAtualizacao) / 1000));
+  const textoAtualizado = segDesde < 5 ? 'atualizado agora' : segDesde < 60 ? `atualizado há ${segDesde}s` : `atualizado há ${Math.floor(segDesde / 60)}min`;
+
   return (
     <section className="w-full min-w-0">
       {/* Cabeçalho */}
@@ -213,7 +259,33 @@ export function DeviceSnmpDashboard({ dispositivo }: { dispositivo: Dispositivo 
             {estado?.sys_descr && <span className="ml-2 opacity-70">· {estado.sys_descr.slice(0, 60)}</span>}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-mono text-[10px] text-muted tabular-nums">{textoAtualizado}</span>
+          <div className="flex items-center rounded-lg border border-white/10 bg-white/[0.03]">
+            <button
+              onClick={atualizar}
+              disabled={atualizando}
+              title="Atualizar agora"
+              aria-label="Atualizar agora"
+              className="grid h-8 w-8 place-items-center rounded-l-lg text-muted transition-colors hover:bg-white/[0.05] hover:text-slate-100 disabled:opacity-50"
+            >
+              <svg viewBox="0 0 24 24" className={`h-4 w-4 ${atualizando ? 'animate-spin' : ''}`} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M20 7v5h-5" /><path d="M4.8 9A8 8 0 0 1 18.7 6L20 7" /><path d="M4 17v-5h5" /><path d="M19.2 15A8 8 0 0 1 5.3 18L4 17" />
+              </svg>
+            </button>
+            <span className="h-5 w-px bg-white/10" />
+            <select
+              value={intervaloMs}
+              onChange={(e) => mudarIntervalo(Number(e.target.value))}
+              aria-label="Intervalo de atualização automática"
+              title="Atualização automática"
+              className="h-8 cursor-pointer rounded-r-lg bg-transparent pl-2 pr-1 font-mono text-[11px] text-slate-200 outline-none"
+            >
+              {REFRESH_OPCOES.map((o) => (
+                <option key={o.v} value={o.v} className="bg-deep-800 text-slate-200">{o.v === 0 ? 'Auto: Off' : `Auto: ${o.r}`}</option>
+              ))}
+            </select>
+          </div>
           <span className={`rounded-full border px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider ${CORES_STATUS[badge] || CORES_STATUS.pendente}`}>
             {ROTULO_STATUS[badge] || badge}
           </span>

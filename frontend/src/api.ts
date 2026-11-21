@@ -430,9 +430,34 @@ export interface DashboardData {
   incidentesRecentes: IncidenteRecente[];
 }
 
+export interface StatusServidor {
+  id: number;
+  nome: string;
+  ip: string | null;
+  status: string | null;
+  cpu_pct: number | null;
+  cpu_cores: number | null;
+  memoria_pct: number | null;
+  memoria_uso_bytes: number | null;
+  memoria_total_bytes: number | null;
+  disco_pct: number | null;
+  disco_uso_bytes: number | null;
+  disco_total_bytes: number | null;
+  sys_uptime_ticks: number | null;
+  ultima_coleta_at: string | null;
+  atrasada: boolean;
+}
+
+export interface StatusSistema {
+  backend: { ok: boolean; uptimeSeg: number };
+  db: { ok: boolean; latenciaMs: number | null };
+  servidor: StatusServidor | null;
+}
+
 export const api = {
   dashboard: (range: DashboardRange): Promise<DashboardData> =>
     req(`/dashboard?range=${range}`),
+  status: (): Promise<StatusSistema> => req('/status'),
   login: (username: string, password: string): Promise<{ user: Usuario }> =>
     req('/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) }),
   sessaoAtual: (): Promise<{ user: Usuario | null }> => req('/auth/me'),

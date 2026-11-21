@@ -4,26 +4,26 @@ import { useAuth } from './auth/AuthContext';
 import { LogoUptimeXNav } from './components/LogoUptimeX';
 import { FundoCaminhos } from './components/ui/background-paths';
 import { Dashboard } from './pages/Dashboard';
-import { DashboardHome } from './pages/DashboardHome';
+import { CentroOperacao } from './pages/CentroOperacao';
 import { EmpresaPainel } from './pages/EmpresaPainel';
 import { TelaLogin } from './pages/Login';
-import { PainelMacro } from './pages/PainelMacro';
 import { Admin } from './pages/Admin';
 import { MapaTV } from './pages/MapaTV';
 import { PerfilMenu } from './components/PerfilMenu';
 import { IconNavAntena, IconNavAdmin } from './components/NetIcons';
 import { parseUrl, syncUrlToState, type Vista, type Periodo, type SubAba } from './routing';
-import { api, type DashboardRange } from './api';
+import { api } from './api';
 
 // Lazy: React Flow (mapa de topologia) só entra no bundle quando a aba é aberta
 const Antenas = lazy(() => import('./pages/Antenas').then((m) => ({ default: m.Antenas })));
 const AntenaMapaTV = lazy(() => import('./pages/AntenaMapaTV').then((m) => ({ default: m.AntenaMapaTV })));
 
 // Vista interna ↔ rota. 'home' = nova Home macro; 'macro' = PainelMacro (Visão Macro).
-type VistaInterna = 'home' | 'dashboard' | 'macro' | 'tv' | 'antenas' | 'antenas-tv' | 'empresa' | 'admin';
+type VistaInterna = 'home' | 'comando' | 'dashboard' | 'macro' | 'tv' | 'antenas' | 'antenas-tv' | 'empresa' | 'admin';
 function vistaFromRoute(rota: Vista): VistaInterna {
   switch (rota) {
     case 'home': return 'home';
+    case 'comando': return 'comando';
     case 'macro': return 'macro';
     case 'empresas': return 'dashboard';
     case 'mapa': return 'tv';
@@ -38,6 +38,7 @@ function vistaFromRoute(rota: Vista): VistaInterna {
 function rotaFromVista(vista: VistaInterna): Vista {
   switch (vista) {
     case 'home': return 'home';
+    case 'comando': return 'comando';
     case 'macro': return 'macro';
     case 'dashboard': return 'empresas';
     case 'tv': return 'mapa';
@@ -50,7 +51,7 @@ function rotaFromVista(vista: VistaInterna): Vista {
 }
 
 // Profundidade de cada vista: avançar entra da direita, voltar entra da esquerda
-const PROFUNDIDADE: Record<VistaInterna, number> = { home: 0, dashboard: 0, macro: 0, tv: 0, antenas: 0, 'antenas-tv': 0, admin: 1, empresa: 1 };
+const PROFUNDIDADE: Record<VistaInterna, number> = { home: 0, comando: 0, dashboard: 0, macro: 0, tv: 0, antenas: 0, 'antenas-tv': 0, admin: 1, empresa: 1 };
 
 function BarraNavegacao({ vista, setVista }: { vista: VistaInterna; setVista: (v: VistaInterna) => void }) {
   const { isAdmin, logout } = useAuth();
@@ -66,21 +67,15 @@ function BarraNavegacao({ vista, setVista }: { vista: VistaInterna; setVista: (v
         </button>
         <button
           onClick={() => setVista('home')}
-          className={`text-sm font-display transition-colors ${vista === 'home' ? 'text-signal-400' : 'text-muted hover:text-slate-200'}`}
+          className={`text-sm font-display transition-colors ${vista === 'home' || vista === 'comando' ? 'text-signal-400' : 'text-muted hover:text-slate-200'}`}
         >
-          Painel
+          Home
         </button>
         <button
           onClick={() => setVista('dashboard')}
           className={`text-sm font-display transition-colors ${vista === 'dashboard' || vista === 'empresa' ? 'text-signal-400' : 'text-muted hover:text-slate-200'}`}
         >
           Empresas
-        </button>
-        <button
-          onClick={() => setVista('macro')}
-          className={`text-sm font-display transition-colors ${vista === 'macro' ? 'text-signal-400' : 'text-muted hover:text-slate-200'}`}
-        >
-          Visão Macro
         </button>
         <button
           onClick={() => setVista('tv')}
@@ -254,7 +249,7 @@ export default function App() {
     );
 
   function selecionarEmpresa(e: Empresa) {
-    setOrigemEmpresa(vista === 'macro' ? 'macro' : vista === 'home' ? 'home' : 'dashboard');
+    setOrigemEmpresa(vista === 'comando' ? 'comando' : vista === 'macro' ? 'macro' : vista === 'home' ? 'home' : 'dashboard');
     setEmpresaAtiva(e);
     setEmpresaIdAlvo(Number(e.id));
     setSubAbaEmpresa('status');
@@ -277,14 +272,7 @@ export default function App() {
         <BarraNavegacao vista={vista} setVista={irPara} />
         <div key={vista} className={`h-[calc(100dvh-8rem)] ${direcao === 'avante' ? 'tela-avante' : 'tela-volta'}`}>
           {vista === 'admin' && <Admin />}
-          {vista === 'home' && (
-            <DashboardHome
-              onSelecionarEmpresa={selecionarEmpresa}
-              range={periodoHome as DashboardRange}
-              onRangeChange={(r) => setPeriodoHome(r as Periodo)}
-            />
-          )}
-          {vista === 'macro' && <PainelMacro onSelecionar={selecionarEmpresa} />}
+          {(vista === 'home' || vista === 'comando') && <CentroOperacao onSelecionar={selecionarEmpresa} />}
           {vista === 'dashboard' && <Dashboard onSelecionar={selecionarEmpresa} onVerNoMapa={verNoMapa} />}
           {vista === 'antenas' && (
             <Suspense fallback={<div className="h-full flex items-center justify-center text-sm font-mono text-muted">Carregando módulo de antenas...</div>}>
