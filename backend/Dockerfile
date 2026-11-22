@@ -1,5 +1,5 @@
 # ---------- build ----------
-FROM node:20.19-bookworm-slim AS build
+FROM node:24-bookworm-slim AS build
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
@@ -8,7 +8,7 @@ COPY src ./src
 RUN npm run build
 
 # ---------- runtime ----------
-FROM node:20.19-bookworm-slim
+FROM node:24-bookworm-slim
 ENV NODE_ENV=production TZ=America/Sao_Paulo
 # iputils-ping: o motor de monitoramento executa o ping do sistema
 RUN apt-get update \

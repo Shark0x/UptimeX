@@ -25,38 +25,32 @@ export function StatusCard({
   const degradado = saude === 'degradado';
 
   return (
-    <button
-      onClick={onAbrir}
-      className={`group glass-panel w-full text-left p-4 transition-all duration-200 hover:-translate-y-0.5
+    <div
+      className={`group relative glass-panel w-full text-left p-4 transition-all duration-200 hover:-translate-y-0.5
         ${offline ? 'border-signal-500/60 animate-alert-pulse' : 'hover:border-white/20'}
         ${onAbrir ? 'cursor-pointer' : 'cursor-default'}`}
     >
-      <div className="flex items-start justify-between gap-2">
+      <button type="button" onClick={onAbrir} disabled={!onAbrir} aria-label={`Abrir ${d.nome}`} className="absolute inset-0 rounded-2xl" />
+      <div className="pointer-events-none relative flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="font-display font-semibold text-slate-100 text-sm tracking-wide truncate">{d.nome}</p>
           <p className="font-mono text-xs text-muted mt-0.5">{d.ip}</p>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           {onEditar && (
-            <span
-              role="button"
-              tabIndex={0}
+            <button
+              type="button"
               aria-label={`Editar ${d.nome}`}
               onClick={(e) => {
                 e.stopPropagation();
+                e.currentTarget.focus();
                 onEditar();
               }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.stopPropagation();
-                  onEditar();
-                }
-              }}
-              className="opacity-0 group-hover:opacity-100 focus:opacity-100 text-muted hover:text-signal-400
-                w-6 h-6 flex items-center justify-center rounded-md hover:bg-white/[0.06] transition-all text-xs"
+              className="action-reveal pointer-events-auto relative z-10 text-muted hover:text-signal-400
+                w-8 h-8 sm:w-6 sm:h-6 flex items-center justify-center rounded-md hover:bg-white/[0.06] transition-all text-xs"
             >
               ✎
-            </span>
+            </button>
           )}
           <span className="relative flex items-center justify-center w-4 h-4">
             {saude === 'online' && (
@@ -75,14 +69,14 @@ export function StatusCard({
         </div>
       </div>
 
-      <div className="mt-3 flex items-center justify-between text-xs font-mono">
+      <div className="pointer-events-none relative mt-3 flex items-center justify-between text-xs font-mono">
         <span className={offline ? 'text-offline' : degradado ? 'text-warn' : 'text-online'}>
           {offline ? 'OFFLINE' : degradado ? 'DEGRADADO' : 'ONLINE'}
         </span>
         <span className="text-muted">{tempoDesde(d.ultima_verificacao)}</span>
       </div>
 
-      <div className="mt-2.5 pt-2.5 border-t border-white/[0.06] flex items-center justify-between">
+      <div className="pointer-events-none relative mt-2.5 pt-2.5 border-t border-white/[0.06] flex items-center justify-between">
         <span className="text-[11px] font-mono tabular-nums text-slate-300">
           {d.latencia_ms !== null && !offline ? (
             <>
@@ -98,6 +92,6 @@ export function StatusCard({
         </span>
         <span className="text-[9px] uppercase tracking-widest text-muted/70 font-mono">{d.fabricante}</span>
       </div>
-    </button>
+    </div>
   );
 }

@@ -212,39 +212,16 @@ export async function verificarSnmpAgora(
   return { status: 'ok' };
 }
 
-/** Garante idempotência de colunas e tabelas para métricas de recursos de servidores. */
+/** Runtime usa apenas a role worker; DDL pertence ao passo 004-snmp.sql do deploy. */
 export async function garantirSchemaSnmpRecursos(): Promise<void> {
   try {
-    await workerQuery(`
-      ALTER TABLE snmp_coleta ADD COLUMN IF NOT EXISTS cpu_pct double precision;
-      ALTER TABLE snmp_coleta ADD COLUMN IF NOT EXISTS cpu_cores integer;
-      ALTER TABLE snmp_coleta ADD COLUMN IF NOT EXISTS memoria_uso_bytes bigint;
-      ALTER TABLE snmp_coleta ADD COLUMN IF NOT EXISTS memoria_total_bytes bigint;
-      ALTER TABLE snmp_coleta ADD COLUMN IF NOT EXISTS memoria_pct double precision;
-      ALTER TABLE snmp_coleta ADD COLUMN IF NOT EXISTS disco_uso_bytes bigint;
-      ALTER TABLE snmp_coleta ADD COLUMN IF NOT EXISTS disco_total_bytes bigint;
-      ALTER TABLE snmp_coleta ADD COLUMN IF NOT EXISTS disco_pct double precision;
-
-      CREATE TABLE IF NOT EXISTS snmp_recursos_amostras (
-        dispositivo_id bigint NOT NULL REFERENCES dispositivos(id) ON DELETE CASCADE,
-        empresa_id bigint NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
-        "timestamp" timestamp(3) without time zone NOT NULL,
-        cpu_pct double precision,
-        cpu_cores integer,
-        memoria_pct double precision,
-        memoria_uso_bytes bigint,
-        memoria_total_bytes bigint,
-        disco_pct double precision,
-        disco_uso_bytes bigint,
-        disco_total_bytes bigint,
-        UNIQUE (dispositivo_id, "timestamp")
-      );
-
-      CREATE INDEX IF NOT EXISTS idx_snmp_recursos_dev_ts ON snmp_recursos_amostras(dispositivo_id, "timestamp");
-      CREATE INDEX IF NOT EXISTS idx_snmp_recursos_empresa_ts ON snmp_recursos_amostras(empresa_id, "timestamp");
-    `);
+    await workerQuery(`SELECT cpu_pct, cpu_cores, memoria_uso_bytes, memoria_total_bytes,
+      memoria_pct, disco_uso_bytes, disco_total_bytes, disco_pct FROM snmp_coleta LIMIT 0`);
+    await workerQuery(`SELECT dispositivo_id, empresa_id, "timestamp", cpu_pct, cpu_cores,
+      memoria_pct, memoria_uso_bytes, memoria_total_bytes, disco_pct,
+      disco_uso_bytes, disco_total_bytes FROM snmp_recursos_amostras LIMIT 0`);
   } catch (err) {
-    console.warn('Aviso ao sincronizar schema de recursos SNMP:', err instanceof Error ? err.message : err);
+    console.warn('Schema SNMP incompleto: aplique postgres/init/004-snmp.sql com o proprietario do banco antes de iniciar o backend.', err instanceof Error ? err.message : err);
   }
 }
 

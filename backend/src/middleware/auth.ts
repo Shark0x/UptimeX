@@ -44,7 +44,9 @@ async function autenticar(req: Request, res: Response, next: NextFunction, usarR
   // A partir daqui a requisicao roda numa transacao com app.user_id definido;
   // toda pool.query do handler herda o contexto RLS. Erros de infra (conexao/BEGIN)
   // propagam via next(err) — nao viram 401.
-  if (req.destroyed || res.destroyed) return;
+  // IncomingMessage pode ser destruída normalmente após a leitura do JSON.
+  // Apenas aborted indica que o cliente interrompeu a requisição.
+  if (req.aborted || res.destroyed) return;
   return usarRls ? comContextoRls(req.user.id, req, res, next) : next();
 }
 

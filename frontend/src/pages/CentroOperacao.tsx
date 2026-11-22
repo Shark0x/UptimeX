@@ -172,7 +172,7 @@ const VIEWS: { id: ViewId; rotulo: string; Icone: (p: { className?: string }) =>
 /* ---------- dock lateral (só ícone, nome no hover) ---------- */
 function Tooltip2({ texto }: { texto: string }) {
   return (
-    <span className="pointer-events-none absolute left-[calc(100%+12px)] top-1/2 z-50 -translate-x-1 -translate-y-1/2 whitespace-nowrap rounded-md border border-white/10 bg-deep-900/95 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-slate-200 opacity-0 shadow-glass backdrop-blur-sm transition-all duration-150 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100">
+    <span className="pointer-events-none absolute left-1/2 top-[calc(100%+8px)] z-50 hidden -translate-x-1/2 whitespace-nowrap rounded-md border border-white/10 bg-deep-900/95 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-slate-200 opacity-0 shadow-glass backdrop-blur-sm transition-all duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 sm:left-[calc(100%+12px)] sm:top-1/2 sm:block sm:-translate-x-1 sm:-translate-y-1/2 sm:group-hover:translate-x-0 sm:group-focus-visible:translate-x-0">
       {texto}
     </span>
   );
@@ -190,12 +190,15 @@ function DockLateral({
   aoAtualizar: () => void;
 }) {
   return (
-    <nav aria-label="Views do centro de operação" className={`${PANEL} sticky top-0 z-30 flex shrink-0 flex-col items-center gap-1 self-start rounded-[26px] p-2`}>
+    <nav
+      aria-label="Views do centro de operação"
+      className={`${PANEL} mobile-glass-dock sticky top-0 z-30 flex w-full shrink-0 flex-row items-center gap-1 self-stretch overflow-x-auto overscroll-x-contain rounded-2xl p-1.5 sm:w-auto sm:overflow-visible sm:flex-col sm:self-start sm:rounded-[26px] sm:p-2`}
+    >
       {/* marca */}
-      <span className="mb-0.5 grid h-10 w-10 place-items-center rounded-2xl bg-gradient-to-br from-signal-500 to-accent-600 text-[#fff] shadow-glow-signal" aria-hidden title="uptimeX">
+      <span className="hidden sm:mb-0.5 sm:grid sm:h-10 sm:w-10 sm:place-items-center sm:rounded-2xl sm:bg-gradient-to-br sm:from-signal-500 sm:to-accent-600 sm:text-[#fff] sm:shadow-glow-signal" aria-hidden title="uptimeX">
         <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="currentColor"><path d="M4.5 20 12.3 5.2c.3-.6 1.1-.5 1.3.1L19.5 20H15l-2.6-7-2.3 7H4.5z" /></svg>
       </span>
-      <span className="my-1 h-px w-7 bg-white/10" />
+      <span className="hidden sm:my-1 sm:block sm:h-px sm:w-7 sm:bg-white/10" />
 
       {VIEWS.map(({ id, rotulo, Icone }) => {
         const atv = ativo === id;
@@ -206,26 +209,32 @@ function DockLateral({
             onClick={() => aoTrocar(id)}
             aria-current={atv ? 'page' : undefined}
             aria-label={rotulo}
-            className={`group relative grid h-11 w-11 place-items-center rounded-2xl border transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-400 ${
+            className={`mobile-glass-tab group relative grid min-h-14 min-w-0 flex-1 content-center gap-1 sm:h-11 sm:min-h-11 place-items-center rounded-2xl border transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-400 sm:flex-none sm:w-11 ${
               atv
                 ? 'border-white/20 bg-gradient-to-br from-slate-100 to-slate-300 text-deep-950 shadow-[0_6px_18px_rgba(0,0,0,0.4)]'
                 : 'border-transparent text-muted hover:bg-white/[0.07] hover:text-slate-100'
             }`}
           >
             <Icone className="h-[19px] w-[19px]" />
-            {atv && <span className="absolute -left-2 top-1/2 h-5 w-1 -translate-y-1/2 rounded-full bg-signal-500 shadow-glow-signal" aria-hidden />}
+            <span className="text-[10px] sm:hidden">{rotulo}</span>
+            {atv && (
+              <span
+                className="absolute left-1/2 top-auto -bottom-0.5 h-1 w-5 -translate-x-1/2 rounded-full bg-signal-500 shadow-glow-signal sm:-left-2 sm:top-1/2 sm:bottom-auto sm:h-5 sm:w-1 sm:translate-x-0 sm:-translate-y-1/2"
+                aria-hidden
+              />
+            )}
             <Tooltip2 texto={rotulo} />
           </button>
         );
       })}
 
-      <span className="my-1 h-px w-7 bg-white/10" />
+      <span className="mx-0.5 hidden h-7 w-px bg-white/10 sm:mx-0 sm:my-1 sm:block sm:h-px sm:w-7" />
       <button
         type="button"
         onClick={aoAtualizar}
         disabled={atualizando}
         aria-label="Atualizar"
-        className="group relative grid h-11 w-11 place-items-center rounded-2xl border border-transparent text-muted transition-all duration-150 hover:bg-white/[0.07] hover:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-400 disabled:opacity-60"
+        className="mobile-glass-refresh group relative grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-transparent text-muted transition-all duration-150 hover:bg-white/[0.07] hover:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-400 disabled:opacity-60"
       >
         <IcoRefresh className={`h-[18px] w-[18px] ${atualizando ? 'animate-spin' : ''}`} />
         <Tooltip2 texto="Atualizar" />
@@ -772,8 +781,8 @@ function ViewIncidentes({ dados, aoSelecionar }: { dados: DashboardData | null; 
   const ranking = dados?.rankingUptime ?? [];
   const incidentes = dados?.incidentesRecentes ?? [];
   return (
-    <div className="grid gap-3 lg:grid-cols-2">
-      <section className={`${PANEL} p-5`}>
+    <div className="grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-2">
+      <section className={`${PANEL} min-w-0 p-3 sm:p-5`}>
         <p className="eyebrow">Menor disponibilidade</p>
         <h2 className="mb-3 mt-1 font-grotesk font-semibold text-slate-100">Ranking de uptime</h2>
         {ranking.length === 0 ? (
@@ -782,12 +791,12 @@ function ViewIncidentes({ dados, aoSelecionar }: { dados: DashboardData | null; 
           <ul className="divide-y divide-white/[0.06]">
             {ranking.map((r, i) => (
               <li key={r.empresaId}>
-                <button onClick={() => aoSelecionar({ id: r.empresaId, nome: r.nome } as Empresa)} className="-mx-2 flex w-full items-center justify-between gap-3 rounded px-2 py-2.5 text-left transition-colors hover:bg-white/[0.03]">
-                  <span className="flex min-w-0 items-center gap-3">
+                <button onClick={() => aoSelecionar({ id: r.empresaId, nome: r.nome } as Empresa)} className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded px-1 py-3 sm:gap-3 sm:px-2 text-left transition-colors hover:bg-white/[0.03]">
+                  <span className="flex min-w-0 items-start gap-2 sm:items-center sm:gap-3">
                     <span className="w-5 shrink-0 font-mono text-[11px] text-muted tabular-nums">{i + 1}</span>
-                    <span className="truncate font-grotesk text-sm text-slate-200">{r.nome}</span>
+                    <span title={r.nome} className="min-w-0 line-clamp-2 break-words font-grotesk text-xs leading-5 text-slate-200 sm:line-clamp-1 sm:text-sm">{r.nome}</span>
                   </span>
-                  <span className="flex shrink-0 items-center gap-3">
+                  <span className="flex shrink-0 flex-col-reverse items-end gap-0.5 sm:flex-row sm:items-center sm:gap-3">
                     <span className="font-mono text-[11px] text-muted tabular-nums">{duracao(r.downtimeSeg)} fora</span>
                     <span className={`w-16 text-right font-mono text-sm font-semibold tabular-nums ${(r.uptimePct ?? 100) < 90 ? 'text-offline' : (r.uptimePct ?? 100) < 99 ? 'text-warn' : 'text-online'}`}>
                       {r.uptimePct != null ? `${r.uptimePct.toFixed(1)}%` : '—'}
@@ -800,7 +809,7 @@ function ViewIncidentes({ dados, aoSelecionar }: { dados: DashboardData | null; 
         )}
       </section>
 
-      <section className={`${PANEL} p-5`}>
+      <section className={`${PANEL} min-w-0 p-3 sm:p-5`}>
         <p className="eyebrow">Abertos primeiro</p>
         <h2 className="mb-3 mt-1 font-grotesk font-semibold text-slate-100">Incidentes recentes</h2>
         {incidentes.length === 0 ? (
@@ -809,14 +818,14 @@ function ViewIncidentes({ dados, aoSelecionar }: { dados: DashboardData | null; 
           <ul className="divide-y divide-white/[0.06]">
             {incidentes.map((inc, i) => (
               <li key={`${inc.empresaId}-${inc.inicio}-${i}`}>
-                <button onClick={() => aoSelecionar({ id: inc.empresaId, nome: inc.empresaNome } as Empresa)} className="-mx-2 flex w-full items-center justify-between gap-3 rounded px-2 py-2.5 text-left transition-colors hover:bg-white/[0.03]">
-                  <span className="flex min-w-0 items-start gap-2.5">
+                <button onClick={() => aoSelecionar({ id: inc.empresaId, nome: inc.empresaNome } as Empresa)} className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded px-1 py-3 sm:gap-3 sm:px-2 text-left transition-colors hover:bg-white/[0.03]">
+                  <span className="flex min-w-0 items-start gap-2">
                     <span className="relative mt-1.5 flex h-2 w-2 shrink-0">
                       {inc.emAndamento && <span className="absolute inline-flex h-full w-full rounded-full bg-offline/50 animate-sonar" />}
                       <span className={`relative inline-flex h-2 w-2 rounded-full ${inc.emAndamento ? 'bg-offline' : 'bg-muted'}`} />
                     </span>
                     <span className="min-w-0">
-                      <span className="block truncate font-grotesk text-sm text-slate-200">{inc.empresaNome}</span>
+                      <span title={inc.empresaNome} className="block line-clamp-2 break-words font-grotesk text-xs leading-5 text-slate-200 sm:line-clamp-1 sm:text-sm">{inc.empresaNome}</span>
                       <span className="block truncate font-mono text-[11px] text-muted">{inc.dispositivo}</span>
                     </span>
                   </span>
@@ -922,10 +931,10 @@ export function CentroOperacao({ onSelecionar }: { onSelecionar: (e: Empresa) =>
   const haQueda = empresas.some((e) => classificar(e) === 'offline');
 
   return (
-    <main className="flex h-full gap-3 overflow-hidden" aria-busy={atualizando}>
+    <main className="flex h-full flex-col gap-2 overflow-hidden sm:flex-row sm:gap-3" aria-busy={atualizando}>
       <DockLateral ativo={view} aoTrocar={setView} atualizando={atualizando} aoAtualizar={atualizarTudo} />
 
-      <section className={`${STAGE} min-w-0 flex-1 overflow-y-auto p-4 sm:p-5 lg:p-6`}>
+      <section className={`${STAGE} min-h-0 min-w-0 flex-1 overflow-y-auto p-3 sm:p-5 lg:p-6`}>
         <CabecalhoView
           titulo={meta[view].titulo}
           descricao={meta[view].descricao}

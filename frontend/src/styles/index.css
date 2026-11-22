@@ -218,6 +218,32 @@ body {
     @apply relative bg-gradient-to-br from-deep-900/[0.98] to-deep-800/[0.97] backdrop-blur-xl border border-white/10 rounded-2xl shadow-glass;
   }
 
+  /* Modal com corpo rolável e ações fixas — teclado mobile / SNMPv3 */
+  .modal-scroll-shell {
+    @apply w-full max-h-[min(92dvh,100%)] flex flex-col overflow-hidden;
+  }
+  .modal-scroll-body {
+    @apply flex-1 min-h-0 overflow-y-auto overscroll-contain;
+  }
+  .modal-scroll-foot {
+    @apply shrink-0 border-t border-white/[0.08];
+  }
+
+  /* Ações só somem no hover quando o dispositivo tem ponteiro fino */
+  .action-reveal {
+    opacity: 1;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .action-reveal {
+      opacity: 0;
+    }
+    .group:hover .action-reveal,
+    .action-reveal:focus,
+    .action-reveal:focus-visible {
+      opacity: 1;
+    }
+  }
+
   /* Cantoneiras HUD — assinatura visual dos elementos de destaque */
   .hud-corners {
     position: relative;
@@ -888,6 +914,26 @@ body {
 
 }
 
+/* Alvos de toque + safe areas (notch / home indicator) */
+@media (pointer: coarse) {
+  .btn-primary,
+  .btn-ghost {
+    min-height: 44px;
+  }
+  .action-reveal {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+.safe-pad-x {
+  padding-left: max(var(--safe-gutter, 0.75rem), env(safe-area-inset-left));
+  padding-right: max(var(--safe-gutter, 0.75rem), env(safe-area-inset-right));
+}
+.safe-pad-b {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
 @media (prefers-reduced-motion: reduce) {
   .macro-fleet-segment,
   .macro-command-deck .animate-sonar,
@@ -939,4 +985,57 @@ body {
   .animate-sonar {
     animation: sonarPing 1.8s ease-out infinite !important;
   }
+}
+
+/* Interaction defaults for mobile browsers and keyboard navigation. */
+button, a, input, select, textarea { touch-action: manipulation; }
+button:focus-visible, a:focus-visible { outline: 2px solid rgb(var(--signal-400, 255 80 90)); outline-offset: 3px; }
+@media (pointer: coarse) {
+  .input { min-height: 44px; }
+}
+@media (max-width: 639px) {
+  .modal-scroll-foot > .flex { flex-wrap: wrap; }
+}
+
+@media (min-width: 640px) { .safe-pad-x { --safe-gutter: 1.5rem; } }
+
+.safe-pad-t { padding-top: max(var(--safe-gutter, 0.75rem), env(safe-area-inset-top)); }
+
+/* Mobile operation dock: translucent glass bubbles with a quiet active halo. */
+@media (max-width: 639px) {
+  .mobile-glass-dock {
+    gap: 6px;
+    padding: 7px;
+    border-color: rgb(var(--c-white) / 0.1);
+    background: linear-gradient(135deg, rgb(var(--c-white) / 0.045), rgb(var(--deep-950) / 0.45));
+    backdrop-filter: blur(24px) saturate(145%);
+    -webkit-backdrop-filter: blur(24px) saturate(145%);
+    box-shadow: inset 0 1px 0 rgb(var(--c-white) / 0.055), 0 8px 28px rgb(0 0 0 / 0.12);
+  }
+  .mobile-glass-tab,
+  .mobile-glass-refresh {
+    border: 1px solid rgb(var(--c-white) / 0.09);
+    border-radius: 15px;
+    background: linear-gradient(145deg, rgb(var(--c-white) / 0.065), rgb(var(--c-white) / 0.015));
+    color: rgb(var(--slate-300));
+    box-shadow: inset 0 1px 0 rgb(var(--c-white) / 0.06);
+    transition: background 180ms ease, border-color 180ms ease, box-shadow 180ms ease, color 180ms ease;
+  }
+  .mobile-glass-tab[aria-current="page"] {
+    border-color: rgba(255, 85, 103, 0.35);
+    background: linear-gradient(145deg, rgb(var(--c-white) / 0.13), rgba(255, 65, 86, 0.065));
+    color: rgb(var(--slate-100));
+    box-shadow: inset 0 1px 0 rgb(var(--c-white) / 0.17), inset 0 -1px 0 rgb(var(--c-white) / 0.025), 0 3px 14px rgba(255, 43, 58, 0.075);
+  }
+  .mobile-glass-tab[aria-current="page"] > svg { color: #ff7d8a; filter: drop-shadow(0 0 5px rgba(255, 85, 103, 0.2)); }
+  .mobile-glass-tab[aria-current="page"] > span[aria-hidden] {
+    bottom: 4px;
+    height: 2px;
+    width: 14px;
+    background: #ff7d8a;
+    box-shadow: 0 0 8px rgba(255, 85, 103, 0.35);
+  }
+  .mobile-glass-refresh { width: 38px; height: 44px; }
+  .mobile-glass-tab:active,
+  .mobile-glass-refresh:active { background-color: rgb(var(--c-white) / 0.1); }
 }

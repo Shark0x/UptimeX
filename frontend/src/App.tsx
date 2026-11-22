@@ -9,8 +9,9 @@ import { EmpresaPainel } from './pages/EmpresaPainel';
 import { TelaLogin } from './pages/Login';
 import { Admin } from './pages/Admin';
 import { MapaTV } from './pages/MapaTV';
+import { QuemSomos } from './pages/QuemSomos';
 import { PerfilMenu } from './components/PerfilMenu';
-import { IconNavAntena, IconNavAdmin } from './components/NetIcons';
+import { IconNavAdmin } from './components/NetIcons';
 import { parseUrl, syncUrlToState, type Vista, type Periodo, type SubAba } from './routing';
 import { api } from './api';
 
@@ -19,7 +20,7 @@ const Antenas = lazy(() => import('./pages/Antenas').then((m) => ({ default: m.A
 const AntenaMapaTV = lazy(() => import('./pages/AntenaMapaTV').then((m) => ({ default: m.AntenaMapaTV })));
 
 // Vista interna ↔ rota. 'home' = nova Home macro; 'macro' = PainelMacro (Visão Macro).
-type VistaInterna = 'home' | 'comando' | 'dashboard' | 'macro' | 'tv' | 'antenas' | 'antenas-tv' | 'empresa' | 'admin';
+type VistaInterna = 'home' | 'comando' | 'dashboard' | 'macro' | 'tv' | 'antenas' | 'antenas-tv' | 'empresa' | 'admin' | 'sobre';
 function vistaFromRoute(rota: Vista): VistaInterna {
   switch (rota) {
     case 'home': return 'home';
@@ -31,6 +32,7 @@ function vistaFromRoute(rota: Vista): VistaInterna {
     case 'antenas': return 'antenas';
     case 'antenas-tv': return 'antenas-tv';
     case 'admin': return 'admin';
+    case 'sobre': return 'sobre';
     default: return 'home';
   }
 }
@@ -46,75 +48,34 @@ function rotaFromVista(vista: VistaInterna): Vista {
     case 'antenas': return 'antenas';
     case 'antenas-tv': return 'antenas-tv';
     case 'admin': return 'admin';
+    case 'sobre': return 'sobre';
     default: return 'home';
   }
 }
 
 // Profundidade de cada vista: avançar entra da direita, voltar entra da esquerda
-const PROFUNDIDADE: Record<VistaInterna, number> = { home: 0, comando: 0, dashboard: 0, macro: 0, tv: 0, antenas: 0, 'antenas-tv': 0, admin: 1, empresa: 1 };
+const PROFUNDIDADE: Record<VistaInterna, number> = { home: 0, comando: 0, dashboard: 0, macro: 0, tv: 0, antenas: 0, 'antenas-tv': 0, admin: 1, empresa: 1, sobre: 0 };
 
 function BarraNavegacao({ vista, setVista }: { vista: VistaInterna; setVista: (v: VistaInterna) => void }) {
   const { isAdmin, logout } = useAuth();
+  const destinos: { id: VistaInterna; nome: string; ativo: boolean }[] = [
+    { id: 'home', nome: 'Home', ativo: vista === 'home' || vista === 'comando' },
+    { id: 'dashboard', nome: 'Empresas', ativo: vista === 'dashboard' || vista === 'empresa' },
+    { id: 'tv', nome: 'Mapa', ativo: vista === 'tv' },
+    { id: 'antenas', nome: 'Antenas', ativo: vista === 'antenas' || vista === 'antenas-tv' },
+  ];
   return (
-    <header className="glass-panel relative z-50 flex items-center justify-between gap-3 px-4 sm:px-5 py-2.5 sm:py-3 mb-4 sm:mb-6">
-      <div className="flex items-center gap-3 sm:gap-6 min-w-0 flex-wrap sm:flex-nowrap">
-        <button
-          onClick={() => setVista('home')}
-          className="group hover:opacity-85 transition-opacity"
-          aria-label="Ir para o painel inicial"
-        >
-          <LogoUptimeXNav />
-        </button>
-        <button
-          onClick={() => setVista('home')}
-          className={`text-sm font-display transition-colors ${vista === 'home' || vista === 'comando' ? 'text-signal-400' : 'text-muted hover:text-slate-200'}`}
-        >
-          Home
-        </button>
-        <button
-          onClick={() => setVista('dashboard')}
-          className={`text-sm font-display transition-colors ${vista === 'dashboard' || vista === 'empresa' ? 'text-signal-400' : 'text-muted hover:text-slate-200'}`}
-        >
-          Empresas
-        </button>
-        <button
-          onClick={() => setVista('tv')}
-          className={`text-sm font-display transition-colors ${vista === 'tv' ? 'text-signal-400' : 'text-muted hover:text-slate-200'}`}
-        >
-          Mapa
-        </button>
-      </div>
-      <div className="flex items-center gap-3 sm:gap-4 shrink-0">
-        {/* Antenas: visível a todo staff; operador/visualizador veem em modo leitura */}
-        <button
-            onClick={() => setVista('antenas')}
-            className={`group w-9 h-9 shrink-0 rounded-full border flex items-center justify-center transition-all ${
-            vista === 'antenas' || vista === 'antenas-tv'
-              ? 'border-signal-500/60 bg-signal-600/20 text-signal-400 shadow-glow-signal'
-              : 'border-white/10 text-muted hover:border-signal-500/40 hover:text-signal-400'
-          }`}
-            title="Antenas"
-            aria-label="Antenas"
-          >
-            <IconNavAntena className="w-[18px] h-[18px]" />
-          </button>
-        {isAdmin && (
-          <button
-            onClick={() => setVista('admin')}
-            className={`group w-9 h-9 shrink-0 rounded-full border flex items-center justify-center transition-all ${
-              vista === 'admin'
-                ? 'border-signal-500/60 bg-signal-600/20 text-signal-400 shadow-glow-signal'
-                : 'border-white/10 text-muted hover:border-signal-500/40 hover:text-signal-400'
-            }`}
-            title="Configurações"
-            aria-label="Configurações"
-          >
-            <IconNavAdmin className="w-[18px] h-[18px]" />
-          </button>
-        )}
-        <span className="w-px h-5 bg-white/10" />
+    <header className="glass-panel relative z-50 mb-3 grid shrink-0 grid-cols-[1fr_auto] items-center gap-x-3 px-3 py-2 sm:mb-5 sm:flex sm:gap-5 sm:px-5 sm:py-3">
+      <button onClick={() => setVista('home')} className="min-h-11 justify-self-start shrink-0" aria-label="Ir para o painel inicial"><LogoUptimeXNav /></button>
+      <div className="col-start-2 row-start-1 flex items-center gap-2 sm:order-last sm:ml-auto">
+        {isAdmin && <button onClick={() => setVista('admin')} aria-label="Configurações" aria-current={vista === 'admin' ? 'page' : undefined}
+          className={`grid h-11 w-11 place-items-center rounded-full border transition-colors ${vista === 'admin' ? 'border-signal-500/60 bg-signal-600/20 text-signal-400' : 'border-white/10 text-muted hover:text-signal-400'}`}><IconNavAdmin className="h-[18px] w-[18px]" /></button>}
         <PerfilMenu onLogout={logout} />
       </div>
+      <nav aria-label="Navegação principal" className="col-span-2 mt-1 grid grid-cols-4 gap-1 border-t border-white/10 pt-1 sm:mt-0 sm:flex sm:border-0 sm:pt-0">
+        {destinos.map(d => <button key={d.id} onClick={() => setVista(d.id)} aria-current={d.ativo ? 'page' : undefined}
+          className={`min-h-11 rounded-lg px-2 text-sm font-display transition-colors sm:px-3 ${d.ativo ? 'bg-signal-500/10 text-signal-400' : 'text-muted hover:bg-white/5 hover:text-slate-200'}`}>{d.nome}</button>)}
+      </nav>
     </header>
   );
 }
@@ -207,7 +168,19 @@ export default function App() {
     setVista(destino);
   }
 
-  if (!usuario) return <TelaLogin />;
+  // Página institucional — pública, fora do shell NOC (estilo galeria).
+  if (vista === 'sobre') {
+    return (
+      <QuemSomos
+        autenticado={!!usuario}
+        onEntrar={() => irPara('home')}
+      />
+    );
+  }
+
+  if (!usuario) {
+    return <TelaLogin onQuemSomos={() => irPara('sobre')} />;
+  }
 
   // Mural da TV do suporte: ocupa a tela toda, fora do shell (sem navbar/margens).
   // Clicar numa sede abre o painel dela; "voltar" retorna ao próprio mapa.
@@ -266,11 +239,11 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-dvh overflow-x-hidden p-3 sm:p-6 relative">
+    <div className="relative flex h-dvh min-h-dvh flex-col overflow-x-hidden p-3 sm:p-6 safe-pad-x safe-pad-b safe-pad-t">
       <FundoCaminhos />
-      <div className="max-w-7xl mx-auto">
+      <div className="mx-auto flex w-full max-w-7xl min-h-0 flex-1 flex-col">
         <BarraNavegacao vista={vista} setVista={irPara} />
-        <div key={vista} className={`h-[calc(100dvh-8rem)] ${direcao === 'avante' ? 'tela-avante' : 'tela-volta'}`}>
+        <div key={vista} className={`min-h-0 flex-1 ${direcao === 'avante' ? 'tela-avante' : 'tela-volta'}`}>
           {vista === 'admin' && <Admin />}
           {(vista === 'home' || vista === 'comando') && <CentroOperacao onSelecionar={selecionarEmpresa} />}
           {vista === 'dashboard' && <Dashboard onSelecionar={selecionarEmpresa} onVerNoMapa={verNoMapa} />}

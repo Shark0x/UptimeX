@@ -48,6 +48,7 @@ export function TopologyMap({
   const [novoLabel, setNovoLabel] = useState('');
   const [novoTipo, setNovoTipo] = useState('roteador');
   const [novoDispositivoId, setNovoDispositivoId] = useState<string>('');
+  const [adicionando, setAdicionando] = useState(false);
   const toast = useToast();
   // Lido uma vez no mount: com enquadramento salvo neste navegador, abre direto
   // nele (sem fitView). O banco pode corrigir logo em seguida (vale entre aparelhos).
@@ -113,7 +114,7 @@ export function TopologyMap({
   }, []);
 
   useEffect(() => {
-    carregar();
+    carregar().catch((err) => toast.erro(err.message || 'Não foi possível carregar a topologia.'));
   }, [carregar]);
 
   // Sincroniza status/latência/perda dos nós com a lista viva de dispositivos (socket no pai)
@@ -176,7 +177,11 @@ export function TopologyMap({
         empresa_id: empresaId,
         node_origem: Number(conn.source),
         node_destino: Number(conn.target),
+      }).catch((err) => {
+        toast.erro(err.message || 'Não foi possível criar a conexão.');
+        return null;
       });
+      if (!result) return;
       setEdges((eds) => addEdge({ ...conn, id: String(result.id) }, eds));
     },
     [empresaId, podeEditar, setEdges]
@@ -251,7 +256,12 @@ export function TopologyMap({
   }, [nodes, dispositivos]);
 
   async function adicionarNode() {
-    if (!novoLabel.trim()) return;
+    if (adicionando) return;
+    if (!novoLabel.trim()) {
+      toast.erro('Preencha o nome do nó antes de adicionar.');
+      return;
+    }
+    setAdicionando(true);
     const dispositivoId = novoDispositivoId ? Number(novoDispositivoId) : null;
     const pos = { x: 80 + Math.random() * 320, y: 80 + Math.random() * 220 };
     const result: any = await api.criarNode({
@@ -261,7 +271,11 @@ export function TopologyMap({
       tipo: novoTipo,
       pos_x: pos.x,
       pos_y: pos.y,
-    });
+    }).catch((err) => {
+      toast.erro(err.message || 'Não foi possível adicionar o nó.');
+      return null;
+    }).finally(() => setAdicionando(false));
+    if (!result) return;
     const d = dispositivoId ? dispositivos.find((x) => x.id === dispositivoId) : undefined;
     setNodes((nds) => [
       ...nds,
@@ -316,8 +330,8 @@ export function TopologyMap({
               ))}
             </select>
           </div>
-          <button onClick={adicionarNode} className="btn-primary">
-            + Adicionar ao mapa
+          <button onClick={adicionarNode} disabled={adicionando} className="btn-primary">
+            {adicionando ? 'Adicionando…' : '+ Adicionar ao mapa'}
           </button>
           <p className="text-[10px] font-mono text-muted ml-auto self-center hidden lg:block">
             arraste pra posicionar · conecte pelas bordas · backspace remove
@@ -325,7 +339,7 @@ export function TopologyMap({
         </div>
       )}
 
-      <div className="glass-panel flex-1 min-h-[500px] overflow-hidden">
+      <div className="glass-panel flex-1 min-h-[280px] overflow-hidden sm:min-h-[420px] lg:min-h-[500px]">
         <ReactFlow
           nodes={nodes}
           edges={edgesEstilizadas}

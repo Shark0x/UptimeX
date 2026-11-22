@@ -1,3 +1,4 @@
+import { ResponsiveDialog } from './ResponsiveDialog';
 import { useState } from 'react';
 import { api, Dispositivo } from '../api';
 import { useToast } from './Toast';
@@ -75,10 +76,12 @@ export function EditarDispositivoModal({
   }
 
   return (
-    <div className="fixed inset-0 bg-deep-950/80 backdrop-blur-sm flex items-center justify-center z-50">
-      <div className="glass-panel p-6 w-full max-w-md">
-        <h2 className="font-display font-semibold text-lg text-slate-100 mb-4">Editar dispositivo</h2>
-        <div className="space-y-3">
+    <ResponsiveDialog onClose={onClose}>
+      <div className="modal-panel modal-scroll-shell max-w-md animate-fade-up" role="dialog" aria-modal="true" aria-labelledby="editar-disp-titulo">
+        <div className="shrink-0 px-5 sm:px-6 pt-5 sm:pt-6 pb-3">
+          <h2 id="editar-disp-titulo" className="font-display font-semibold text-lg text-slate-100">Editar dispositivo</h2>
+        </div>
+        <div className="modal-scroll-body space-y-3 px-5 sm:px-6 pb-2">
           <Campo label="Nome"><input value={nome} onChange={(e) => setNome(e.target.value)} className="input" maxLength={150} /></Campo>
           <Campo label="IP público"><input value={ip} onChange={(e) => setIp(e.target.value)} className="input" maxLength={45} /></Campo>
           <Campo label="Fabricante">
@@ -172,51 +175,53 @@ export function EditarDispositivoModal({
             Monitoramento ativo
           </label>
         </div>
-        {confirmandoRemocao ? (
-          <div className="mt-6 border border-signal-500/40 bg-signal-600/10 rounded-xl p-3">
-            <p className="text-sm text-slate-100">
-              Remover <span className="font-semibold">{dispositivo.nome}</span>?
-            </p>
-            <p className="text-xs text-muted mt-1">
-              O histórico de quedas e as métricas deste dispositivo também serão apagados. Essa ação não tem volta.
-            </p>
-            <div className="flex justify-end gap-2 mt-3">
-              <button onClick={() => setConfirmandoRemocao(false)} className="btn-ghost">Manter</button>
+        <div className="modal-scroll-foot px-5 sm:px-6 py-3.5 sm:py-4">
+          {confirmandoRemocao ? (
+            <div className="border border-signal-500/40 bg-signal-600/10 rounded-xl p-3">
+              <p className="text-sm text-slate-100">
+                Remover <span className="font-semibold">{dispositivo.nome}</span>?
+              </p>
+              <p className="text-xs text-muted mt-1">
+                O histórico de quedas e as métricas deste dispositivo também serão apagados. Essa ação não tem volta.
+              </p>
+              <div className="flex justify-end gap-2 mt-3">
+                <button onClick={() => setConfirmandoRemocao(false)} className="btn-ghost">Manter</button>
+                <button
+                  onClick={remover}
+                  disabled={removendo}
+                  className="bg-signal-600 hover:bg-signal-500 text-[#fff] font-display font-semibold text-sm px-4 py-2 rounded-xl transition-all duration-150 disabled:opacity-50"
+                >
+                  {removendo ? 'Removendo…' : 'Remover de vez'}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-center justify-between gap-2">
               <button
-                onClick={remover}
-                disabled={removendo}
-                className="bg-signal-600 hover:bg-signal-500 text-[#fff] font-display font-semibold text-sm px-4 py-2 rounded-xl transition-all duration-150 disabled:opacity-50"
+                onClick={() => setConfirmandoRemocao(true)}
+                className="min-h-11 px-3 py-1.5 text-sm text-offline/80 hover:text-offline hover:bg-signal-600/10 rounded-lg transition-all"
               >
-                {removendo ? 'Removendo…' : 'Remover de vez'}
+                Remover
               </button>
+              <div className="flex gap-2">
+                <button onClick={onClose} className="btn-ghost">Cancelar</button>
+                <button onClick={salvar} disabled={salvando} className="btn-primary">
+                  {salvando ? 'Salvando...' : 'Salvar'}
+                </button>
+              </div>
             </div>
-          </div>
-        ) : (
-          <div className="flex items-center justify-between gap-2 mt-6">
-            <button
-              onClick={() => setConfirmandoRemocao(true)}
-              className="px-3 py-1.5 text-sm text-offline/80 hover:text-offline hover:bg-signal-600/10 rounded-lg transition-all"
-            >
-              Remover
-            </button>
-            <div className="flex gap-2">
-              <button onClick={onClose} className="btn-ghost">Cancelar</button>
-              <button onClick={salvar} disabled={salvando} className="btn-primary">
-                {salvando ? 'Salvando...' : 'Salvar'}
-              </button>
-            </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
-    </div>
+    </ResponsiveDialog>
   );
 }
 
 function Campo({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div>
-      <label className="label-field">{label}</label>
+    <label className="block">
+      <span className="label-field">{label}</span>
       {children}
-    </div>
+    </label>
   );
 }

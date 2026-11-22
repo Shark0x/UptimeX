@@ -1,7 +1,11 @@
 import { useEffect, useRef } from 'react';
-import maplibregl from 'maplibre-gl';
+import * as maplibregl from 'maplibre-gl';
+import mapWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { Empresa } from '../api';
+
+// MapLibre 6 distribui o worker como módulo separado; o Vite precisa empacotá-lo.
+maplibregl.setWorkerUrl(mapWorkerUrl);
 
 // Basemap escuro do OpenFreeMap, servido pelo proxy do backend (/api/map/basemap)
 // pra CSP do front seguir 'connect-src self'. Mesma resolucao de base do api.ts:
@@ -142,6 +146,22 @@ export function MapaEmpresas({
     const mapa = new maplibregl.Map({
       container: div,
       style: ESTILO_MAPA,
+      transformStyle: (_previous, style) => {
+        // A v6 valida sprites antes de transformRequest. Preserve o proxy
+        // autenticado, mas entregue URLs absolutas também nessa etapa.
+        const absolute = (url: string) => url.startsWith('/') ? window.location.origin + url : url;
+        return {
+          ...style,
+          ...(typeof style.sprite === 'string' ? { sprite: absolute(style.sprite) }
+            : style.sprite ? { sprite: style.sprite.map(sprite => ({ ...sprite, url: absolute(sprite.url) })) } : {}),
+          ...(style.glyphs ? { glyphs: absolute(style.glyphs) } : {}),
+          sources: Object.fromEntries(Object.entries(style.sources).map(([id, source]) => [id, {
+            ...source,
+            ...('url' in source && typeof source.url === 'string' ? { url: absolute(source.url) } : {}),
+            ...('tiles' in source && source.tiles ? { tiles: source.tiles.map(absolute) } : {}),
+          }])),
+        };
+      },
       center: CENTRO_PADRAO,
       zoom: ZOOM_PADRAO,
       attributionControl: { compact: true },

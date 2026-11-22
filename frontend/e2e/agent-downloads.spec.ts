@@ -1,9 +1,11 @@
 import { expect, test } from '@playwright/test';
+import { APP_VERSION } from '../src/data/changelog';
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('uptimex_novidades_vista', '1.4.0'));
+  await page.addInitScript(v => localStorage.setItem('uptimex_novidades_vista', v), APP_VERSION);
   await page.route('**/api/**', route => {
     const path = new URL(route.request().url()).pathname;
+    if (path.startsWith('/api/map/basemap/styles')) return route.fulfill({ json: { version: 8, sources: {}, layers: [] } });
     return route.fulfill({ json: path === '/api/auth/me' ? { user: { id: 1, username: 'noc', role: 'admin' } } : path.includes('empresas') ? [] : {} });
   });
   await page.goto('/empresas');

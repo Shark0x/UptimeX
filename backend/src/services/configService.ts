@@ -22,11 +22,17 @@ export async function carregarConfig(): Promise<void> {
     cache.clear();
     for (const r of rows) {
       if (r.valor == null) continue;
-      const armazenado = String(r.valor);
-      const valor = CHAVES_SECRETAS.has(r.chave) ? descriptografarSegredo(armazenado) : armazenado;
-      cache.set(r.chave, valor);
-      if (CHAVES_SECRETAS.has(r.chave) && armazenado && !segredoEstaCifrado(armazenado) && chaveCriptografiaConfigurada()) {
-        await workerQuery(`UPDATE configuracoes SET valor = ? WHERE chave = ?`, [criptografarSegredo(armazenado), r.chave]);
+      try {
+        const armazenado = String(r.valor);
+        const valor = CHAVES_SECRETAS.has(r.chave) ? descriptografarSegredo(armazenado) : armazenado;
+        cache.set(r.chave, valor);
+        if (CHAVES_SECRETAS.has(r.chave) && armazenado && !segredoEstaCifrado(armazenado) && chaveCriptografiaConfigurada()) {
+          await workerQuery(`UPDATE configuracoes SET valor = ? WHERE chave = ?`, [criptografarSegredo(armazenado), r.chave]);
+        }
+      } catch {
+        // Um segredo de outra instalação não pode impedir a leitura das demais
+        // configurações. Não altere o valor cifrado nem exponha seu conteúdo.
+        console.error(`Falha ao carregar configuracao "${r.chave}"; confira a chave de criptografia ou salve novamente esta configuracao.`);
       }
     }
   } catch {

@@ -56,54 +56,26 @@ test('visão macro prioriza incidentes e mantém o layout responsivo', async ({ 
     });
   });
 
-  // O redesign moveu o landing pós-login pra Home (DashboardHome, que busca
-  // /api/dashboard — não resumo-status). Entramos direto na rota /macro: após o
-  // login o App já renderiza o PainelMacro, que é quem busca o resumo-status.
-  // O pop-up automático de Novidades (versão nova) sobrepõe a UI e intercepta
-  // cliques num navegador zerado. Marcar a versão atual como "vista" antes de
-  // carregar mantém o teste determinístico.
-  await page.addInitScript((v) => {
-    try {
-      localStorage.setItem('uptimex_novidades_vista', v);
-    } catch {
-      /* modo privado: sem persistência */
-    }
-  }, APP_VERSION);
+  await page.route('**/api/status', r => r.fulfill({ json: { backend: { ok: true, uptimeSeg: 100 }, db: { ok: true, latenciaMs: 2 }, servidor: null } }));
+  await page.route('**/api/dashboard?*', r => r.fulfill({ json: null }));
+  await page.addInitScript(v => localStorage.setItem('uptimex_novidades_vista', v), APP_VERSION);
   await page.goto('/macro');
   await page.locator('#login-usuario').fill('noc.visual');
   await page.locator('#login-senha').fill('teste-visual-seguro');
-  const primeiroResumo = page.waitForResponse((resposta) => resposta.url().includes('/api/empresas/resumo-status'));
+  const primeiroResumo = page.waitForResponse(r => r.url().includes('/api/empresas/resumo-status'));
   await page.getByRole('button', { name: 'Acessar a central' }).click();
   await primeiroResumo;
-
-  await expect(page.getByRole('heading', { name: '3 EMPRESAS EM QUEDA' })).toBeVisible({ timeout: 900 });
-  // Deck redesenhado: fita de saúde + lista "precisam de você agora" + os dois
-  // totais (empresa × dispositivo) separados no rodapé (no lugar do donut antigo).
-  await expect(page.getByText('Saúde da frota')).toBeVisible();
-  await expect(page.getByText('Precisam de você agora')).toBeVisible();
-  await expect(page.getByText(/dispositivos monitorados/)).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Exigem ação' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Operação estável' })).toBeVisible();
-
-  const temEstouroHorizontal = await page.evaluate(
-    () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
-  );
-  expect(temEstouroHorizontal).toBe(false);
-
-  await page.screenshot({
-    path: testInfo.outputPath('visao-macro.png'),
-    fullPage: true,
-  });
-
-  await page.getByRole('button', { name: /Queda 3/i }).click();
-  await expect(page.getByRole('heading', { name: 'Exigem ação' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Operação estável' })).toHaveCount(0);
-
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  const animacaoSinal = await page.locator('.macro-command-deck .animate-sonar').evaluate(
-    (elemento) => getComputedStyle(elemento).animationName,
-  );
-  expect(animacaoSinal).toBe('none');
-
+  await expect(page.getByRole('heading', { name: 'Centro de Comando', exact: true })).toBeVisible();
+  await expect(page.getByText('Saúde da frota', { exact: true })).toBeVisible();
+  await expect(page.getByText('Precisam de você agora', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Backbone Norte/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Frota', exact: true }).click();
+  await expect(page.locator('.macro-company-card')).toHaveCount(12);
+  const filtro = page.getByRole('group', { name: 'Filtrar por estado' });
+  await filtro.getByRole('button', { name: /queda/i }).click();
+  await expect(page.locator('.macro-company-card')).toHaveCount(3);
+  await expect(page.locator('.macro-company-card').first()).toContainText('Backbone Norte');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: testInfo.outputPath('centro-operacao.png'), fullPage: true });
   expect(errosDoConsole).toEqual([]);
 });

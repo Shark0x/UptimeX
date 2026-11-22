@@ -218,8 +218,8 @@ export function LinksDedicados({ empresaId, podeEditar }: { empresaId: number; p
                 ) : (
                   <button
                     onClick={() => setRemovendoId(l.id)}
-                    className="opacity-0 group-hover:opacity-100 focus:opacity-100 text-muted hover:text-offline
-                      w-6 h-6 flex items-center justify-center rounded-md hover:bg-signal-600/15 transition-all text-sm"
+                    className="action-reveal text-muted hover:text-offline
+                      w-8 h-8 sm:w-6 sm:h-6 flex items-center justify-center rounded-md hover:bg-signal-600/15 transition-all text-sm"
                     aria-label={`Remover bloco ${l.bloco}`}
                   >
                     ✕

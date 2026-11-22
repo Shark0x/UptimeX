@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { APP_VERSION } from './src/data/changelog';
 
 export default defineConfig({
   testDir: './e2e',
@@ -14,6 +15,7 @@ export default defineConfig({
   ],
   use: {
     baseURL: 'http://127.0.0.1:5173',
+    storageState: { cookies: [], origins: [{ origin: 'http://127.0.0.1:5173', localStorage: [{ name: 'uptimex_novidades_vista', value: APP_VERSION }] }] },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
@@ -27,6 +29,7 @@ export default defineConfig({
     timeout: 120_000,
   },
   projects: [
+    { name: 'mobile-webkit', use: { ...devices['iPhone 13'] } },
     {
       name: 'desktop-chromium',
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },

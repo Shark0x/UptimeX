@@ -1,7 +1,7 @@
 // Roteamento leve baseado em History API + URLSearchParams
 // Sem dependências externas, apenas sincronização URL ↔ estado
 
-export type Vista = 'home' | 'comando' | 'macro' | 'empresas' | 'mapa' | 'antenas' | 'antenas-tv' | 'empresa' | 'admin';
+export type Vista = 'home' | 'comando' | 'macro' | 'empresas' | 'mapa' | 'antenas' | 'antenas-tv' | 'empresa' | 'admin' | 'sobre';
 export type SubAba = 'status' | 'topologia' | 'links' | 'historico';
 export type Periodo = '7d' | '30d' | '90d';
 
@@ -81,6 +81,11 @@ export function parseUrl(): RouteState {
     return { vista: 'admin' };
   }
 
+  // /sobre | /quem-somos — página institucional (pública)
+  if (path === '/sobre' || path === '/quem-somos') {
+    return { vista: 'sobre' };
+  }
+
   // Default: home
   return { vista: 'home' };
 }
@@ -113,6 +118,8 @@ export function buildUrl(state: RouteState): string {
       return '/antenas';
     case 'admin':
       return '/admin';
+    case 'sobre':
+      return '/sobre';
     default:
       return '/';
   }

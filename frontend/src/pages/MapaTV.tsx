@@ -98,9 +98,9 @@ function Placar({
             ? 'text-muted'
             : 'text-slate-100';
   return (
-    <div className="flex flex-col items-center px-4 sm:px-6">
-      <span className={`stat-number leading-none tabular-nums text-4xl sm:text-5xl ${cor}`}>{valor}</span>
-      <span className="text-[10px] sm:text-[11px] uppercase tracking-[0.25em] text-muted font-mono mt-1.5">{rotulo}</span>
+    <div className="flex shrink-0 flex-col items-center px-3 sm:px-6">
+      <span className={`stat-number leading-none tabular-nums text-2xl sm:text-5xl ${cor}`}>{valor}</span>
+      <span className="text-[9px] sm:text-[11px] uppercase tracking-[0.12em] sm:tracking-[0.25em] text-muted font-mono mt-1.5">{rotulo}</span>
     </div>
   );
 }
@@ -366,6 +366,7 @@ export function MapaTV({ onSair, onAbrirEmpresa, onFecharFoco, focarEmpresaId }:
 
   // Arraste do radar pela barra de título — posições relativas à área do mapa.
   function radarArrastarInicio(e: React.PointerEvent) {
+    if (window.matchMedia('(max-width: 639px)').matches) return;
     if ((e.target as HTMLElement).closest('button, input')) return;
     const area = areaRef.current, radar = radarRef.current;
     if (!area || !radar) return;
@@ -466,7 +467,7 @@ export function MapaTV({ onSair, onAbrirEmpresa, onFecharFoco, focarEmpresaId }:
           </div>
         </div>
 
-        <div className="flex items-center gap-1 sm:gap-2">
+        <div className="flex w-full items-center gap-1 overflow-x-auto py-1 sm:w-auto sm:gap-2">
           <Placar valor={empresas.length} rotulo="empresas" />
           <div className="h-10 w-px bg-white/10" />
           <Placar valor={veredito.ok} rotulo="no ar" tom="online" />
@@ -477,7 +478,7 @@ export function MapaTV({ onSair, onAbrirEmpresa, onFecharFoco, focarEmpresaId }:
           <Placar valor={veredito.disp} rotulo="dispositivos" />
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-4">
           <div className="text-right hidden lg:block">
             <p className="stat-number text-2xl leading-none text-slate-100 tabular-nums">
               {agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
@@ -544,12 +545,12 @@ export function MapaTV({ onSair, onAbrirEmpresa, onFecharFoco, focarEmpresaId }:
         />
 
         {/* filtros do mural: só quedas / só clientes com bloco /30 dedicado */}
-        <div className="absolute top-4 left-4 z-[450] flex gap-2">
+        <div className="absolute top-4 left-3 right-3 sm:left-4 sm:right-auto z-[450] flex gap-2 overflow-x-auto pb-1 [&>button]:shrink-0">
           <button
             onClick={() => setPainelEmpresasAberto((v) => !v)}
             aria-pressed={painelEmpresasAberto}
             aria-controls="mapa-tv-radar-empresas"
-            className={`glass-panel px-3.5 py-1.5 text-xs font-mono rounded-lg border transition-all
+            className={`glass-panel min-h-11 sm:min-h-0 px-3.5 py-1.5 text-xs font-mono rounded-lg border transition-all
               ${painelEmpresasAberto
                 ? 'border-online/50 text-slate-100'
                 : 'border-white/10 text-muted hover:text-slate-100 hover:border-white/25'}`}
@@ -559,7 +560,7 @@ export function MapaTV({ onSair, onAbrirEmpresa, onFecharFoco, focarEmpresaId }:
           <button
             onClick={() => setSoOffline((v) => !v)}
             aria-pressed={soOffline}
-            className={`glass-panel px-3.5 py-1.5 text-xs font-mono rounded-lg border transition-all
+            className={`glass-panel min-h-11 sm:min-h-0 px-3.5 py-1.5 text-xs font-mono rounded-lg border transition-all
               ${soOffline
                 ? 'border-signal-500/70 text-offline shadow-glow-signal'
                 : 'border-white/10 text-muted hover:text-slate-100 hover:border-white/25'}`}
@@ -569,7 +570,7 @@ export function MapaTV({ onSair, onAbrirEmpresa, onFecharFoco, focarEmpresaId }:
           <button
             onClick={() => setSoDedicado((v) => !v)}
             aria-pressed={soDedicado}
-            className={`glass-panel px-3.5 py-1.5 text-xs font-mono rounded-lg border transition-all
+            className={`glass-panel min-h-11 sm:min-h-0 px-3.5 py-1.5 text-xs font-mono rounded-lg border transition-all
               ${soDedicado
                 ? 'border-signal-500/70 text-signal-400 shadow-glow-signal'
                 : 'border-white/10 text-muted hover:text-slate-100 hover:border-white/25'}`}
@@ -593,43 +594,51 @@ export function MapaTV({ onSair, onAbrirEmpresa, onFecharFoco, focarEmpresaId }:
                 ? { left: radarPos.x, top: radarPos.y, maxHeight: `calc(100% - ${radarPos.y + 8}px)` }
                 : undefined
             }
-            className={`absolute ${radarPos ? '' : 'top-4 right-4 max-h-[calc(100%-2rem)]'} z-[450] w-80 max-w-[42vw] flex flex-col glass-panel border-white/15 overflow-hidden animate-fade-up`}
+            className={`absolute z-[450] flex flex-col overflow-hidden border-white/15 glass-panel animate-fade-up
+              inset-x-0 bottom-0 max-h-[min(48dvh,70%)] w-full max-w-none rounded-b-none rounded-t-2xl safe-pad-b
+              sm:inset-x-auto sm:bottom-auto sm:w-80 sm:max-w-[min(20rem,42vw)] sm:rounded-2xl
+              ${radarPos ? 'sm:left-auto sm:top-auto' : 'sm:top-4 sm:right-4 sm:max-h-[calc(100%-2rem)]'}
+              max-sm:!left-0 max-sm:!right-0 max-sm:!top-auto max-sm:!bottom-0 max-sm:!max-h-[min(48dvh,70%)]`}
           >
-            {/* barra de título = alça de arraste */}
+            {/* mobile: sheet inferior · desktop: arraste pra reposicionar */}
             <div
               onPointerDown={radarArrastarInicio}
               onPointerMove={radarArrastar}
               onPointerUp={radarArrastarFim}
               onDoubleClick={radarResetarPos}
               title="Arraste para reposicionar · duplo-clique volta ao canto"
-              className="px-4 py-2.5 border-b border-white/10 flex items-center justify-between shrink-0 cursor-move select-none touch-none"
+              className="shrink-0 cursor-grab select-none border-b border-white/10 px-4 pt-2 pb-2.5 sm:cursor-move sm:touch-none sm:pt-2.5"
             >
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="flex flex-col gap-[3px] shrink-0 text-muted/60" aria-hidden>
-                  <span className="flex gap-[3px]"><span className="w-1 h-1 rounded-full bg-current" /><span className="w-1 h-1 rounded-full bg-current" /></span>
-                  <span className="flex gap-[3px]"><span className="w-1 h-1 rounded-full bg-current" /><span className="w-1 h-1 rounded-full bg-current" /></span>
-                  <span className="flex gap-[3px]"><span className="w-1 h-1 rounded-full bg-current" /><span className="w-1 h-1 rounded-full bg-current" /></span>
-                </span>
-                <div className="min-w-0">
-                  <span className="block font-display font-semibold text-slate-100 text-sm">Radar de empresas</span>
-                  <span className="block text-[9px] font-mono uppercase tracking-[0.18em] text-muted mt-0.5">
-                    falhas no topo · arraste p/ mover
+              <span className="mx-auto mb-2 block h-1 w-10 rounded-full bg-white/25 sm:hidden" aria-hidden />
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="hidden flex-col gap-[3px] shrink-0 text-muted/60 sm:flex" aria-hidden>
+                    <span className="flex gap-[3px]"><span className="w-1 h-1 rounded-full bg-current" /><span className="w-1 h-1 rounded-full bg-current" /></span>
+                    <span className="flex gap-[3px]"><span className="w-1 h-1 rounded-full bg-current" /><span className="w-1 h-1 rounded-full bg-current" /></span>
+                    <span className="flex gap-[3px]"><span className="w-1 h-1 rounded-full bg-current" /><span className="w-1 h-1 rounded-full bg-current" /></span>
                   </span>
+                  <div className="min-w-0">
+                    <span className="block font-display font-semibold text-slate-100 text-sm">Radar de empresas</span>
+                    <span className="mt-0.5 block text-[9px] font-mono uppercase tracking-[0.18em] text-muted">
+                      <span className="sm:hidden">falhas no topo · deslize a lista</span>
+                      <span className="hidden sm:inline">falhas no topo · arraste p/ mover</span>
+                    </span>
+                  </div>
                 </div>
-              </div>
-              <div className="flex items-center gap-3 shrink-0">
-                <span className="font-mono text-[11px] tabular-nums">
-                  <span className="text-offline">{veredito.comQueda} off</span>
-                  <span className="text-muted"> · </span>
-                  <span className="text-online">{veredito.ok} on</span>
-                </span>
-                <button
-                  onClick={() => setPainelEmpresasAberto(false)}
-                  className="w-6 h-6 rounded-md text-muted hover:text-slate-100 hover:bg-white/10 transition-colors"
-                  aria-label="Ocultar radar de empresas"
-                >
-                  ×
-                </button>
+                <div className="flex shrink-0 items-center gap-3">
+                  <span className="font-mono text-[11px] tabular-nums">
+                    <span className="text-offline">{veredito.comQueda} off</span>
+                    <span className="text-muted"> · </span>
+                    <span className="text-online">{veredito.ok} on</span>
+                  </span>
+                  <button
+                    onClick={() => setPainelEmpresasAberto(false)}
+                    className="flex h-11 w-11 items-center justify-center rounded-md text-muted transition-colors hover:bg-white/10 hover:text-slate-100 sm:h-6 sm:w-6"
+                    aria-label="Ocultar radar de empresas"
+                  >
+                    ×
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -641,7 +650,7 @@ export function MapaTV({ onSair, onAbrirEmpresa, onFecharFoco, focarEmpresaId }:
                   onChange={(ev) => setBuscaRadar(ev.target.value)}
                   placeholder={`Buscar entre ${empresasOrdenadas.length} empresas…`}
                   aria-label="Buscar empresa no radar"
-                  className="w-full bg-white/[0.04] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs font-mono text-slate-200 placeholder:text-muted/60 outline-none focus:border-signal-500/50"
+                  className="w-full bg-white/[0.04] border border-white/10 rounded-lg px-2.5 py-1.5 text-base sm:text-xs font-mono text-slate-200 placeholder:text-muted/60 outline-none focus:border-signal-500/50"
                 />
               </div>
             )}

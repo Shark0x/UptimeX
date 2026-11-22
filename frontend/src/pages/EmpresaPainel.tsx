@@ -1,3 +1,4 @@
+import { ResponsiveDialog } from '../components/ResponsiveDialog';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { api, Dispositivo, Empresa, HeartbeatPayload, socket, saudeDispositivo } from '../api';
 import { useAuth } from '../auth/AuthContext';
@@ -194,7 +195,7 @@ export function EmpresaPainel({ empresa, aoVoltar, onVerNoMapa, abaInicial, onAb
             </button>
           )}
           {aba === 'status' && isAdmin && (
-            <button onClick={() => setFormAberto(true)} className="btn-primary">
+            <button onClick={(e) => { e.currentTarget.focus(); setFormAberto(true); }} className="btn-primary">
               + Novo dispositivo
             </button>
           )}
@@ -217,7 +218,7 @@ export function EmpresaPainel({ empresa, aoVoltar, onVerNoMapa, abaInicial, onAb
         ))}
       </nav>
 
-      <div className="min-h-0 min-w-0 flex-1">
+      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain pb-4">
         {aba === 'status' && (
           <div className="space-y-4 animate-fade-up">
             <div className="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-3">
@@ -357,11 +358,13 @@ function NovoDispositivoModal({
   }
 
   return (
-    <div className="fixed inset-0 bg-deep-950/80 backdrop-blur-sm flex items-center justify-center z-50">
-      <div className="glass-panel hud-corners p-6 w-full max-w-md animate-fade-up">
-        <p className="eyebrow mb-1">Novo monitoramento</p>
-        <h2 className="font-display font-semibold text-lg text-slate-100 mb-4">Cadastrar dispositivo</h2>
-        <div className="space-y-3">
+    <ResponsiveDialog onClose={onClose}>
+      <div className="modal-panel modal-scroll-shell hud-corners max-w-md animate-fade-up" role="dialog" aria-modal="true" aria-labelledby="cad-disp-titulo">
+        <div className="shrink-0 px-5 sm:px-6 pt-5 sm:pt-6 pb-3">
+          <p className="eyebrow mb-1">Novo monitoramento</p>
+          <h2 id="cad-disp-titulo" className="font-display font-semibold text-lg text-slate-100">Cadastrar dispositivo</h2>
+        </div>
+        <div className="modal-scroll-body space-y-3 px-5 sm:px-6 pb-2">
           <Campo label="Nome"><input value={nome} onChange={(e) => setNome(e.target.value)} className="input" placeholder="ex: Cliente ACME — Link principal" maxLength={150} /></Campo>
           <Campo label="IP público fixo"><input value={ip} onChange={(e) => setIp(e.target.value)} className="input" placeholder="200.150.10.1" maxLength={45} /></Campo>
           <Campo label="Fabricante">
@@ -389,22 +392,22 @@ function NovoDispositivoModal({
             <input type="number" value={intervalo} onChange={(e) => setIntervalo(Number(e.target.value))} className="input" min={5} />
           </Campo>
         </div>
-        <div className="flex justify-end gap-2 mt-6">
+        <div className="modal-scroll-foot flex justify-end gap-2 px-5 sm:px-6 py-3.5 sm:py-4">
           <button onClick={onClose} className="btn-ghost">Cancelar</button>
           <button onClick={salvar} disabled={salvando} className="btn-primary">
             {salvando ? 'Salvando...' : 'Iniciar monitoramento'}
           </button>
         </div>
       </div>
-    </div>
+    </ResponsiveDialog>
   );
 }
 
 function Campo({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div>
-      <label className="label-field">{label}</label>
+    <label className="block">
+      <span className="label-field">{label}</span>
       {children}
-    </div>
+    </label>
   );
 }

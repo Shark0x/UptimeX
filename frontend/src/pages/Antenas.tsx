@@ -125,7 +125,7 @@ export function Antenas({ onAbrirVisualizacaoTV }: { onAbrirVisualizacaoTV?: () 
   };
 
   return (
-    <div className="flex flex-col h-full space-y-4">
+    <div className="flex min-h-0 flex-col h-full space-y-4 overflow-y-auto">
       <header className="flex flex-wrap items-center justify-between gap-4 glass-panel p-4 border-signal-500/30 hud-corners">
         <div className="flex items-center gap-3.5 min-w-0">
           <div className="w-10 h-10 rounded-xl bg-signal-600/20 border border-signal-500/40 flex items-center justify-center text-signal-400"><svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M4.9 16.1C1 12.2 1 5.8 4.9 1.9" /><path d="M7.8 4.7a6.14 6.14 0 0 0-.8 7.5" /><circle cx="12" cy="9" r="2" /><path d="M16.2 4.8c2 2 2.26 5.11 .8 7.47" /><path d="M19.1 1.9c3.9 3.9 3.9 10.3 0 14.2" /><path d="M9.5 18h5" /><path d="m8 22 4-11 4 11" /></svg></div>
@@ -158,7 +158,7 @@ export function Antenas({ onAbrirVisualizacaoTV }: { onAbrirVisualizacaoTV?: () 
         </div>
       </div>
 
-      <div className="glass-panel p-1.5 inline-flex gap-1 self-start">
+      <div className="glass-panel p-1.5 flex gap-1 shrink-0 max-w-full overflow-x-auto self-start">
         {SUB_ABAS.map(({ id, label }) => (
           <button
             key={id}
@@ -170,9 +170,9 @@ export function Antenas({ onAbrirVisualizacaoTV }: { onAbrirVisualizacaoTV?: () 
         ))}
       </div>
 
-      <div className="flex-1 min-h-0">
+      <div className="flex-1 min-h-[320px]">
         {subAba === 'topologia' && (
-          <div className="w-full h-full min-h-[560px]">
+          <div className="w-full h-[max(320px,55dvh)] sm:h-full sm:min-h-[560px]">
             <AntenaTopologia
               antenas={antenas}
               onAbrirAntena={(a) => setDrawerAntenaId(a.id)}

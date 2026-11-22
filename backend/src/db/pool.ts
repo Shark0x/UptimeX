@@ -188,9 +188,8 @@ export async function withUserContext<T>(userId: number, fn: () => Promise<T>): 
 /**
  * Middleware-helper: abre a transacao RLS da requisicao e a mantem aberta ate a
  * resposta terminar. COMMIT em 2xx/3xx; ROLLBACK em >=400 ou conexao abortada.
- * (Trade-off conhecido: o COMMIT ocorre no evento 'finish', logo depois do envio
- * da resposta — aceitavel para a escala interna; as escritas do handler ja foram
- * aguardadas antes do res.json.)
+ * Aguarda a transação antes de encerrar a resposta: uma leitura imediatamente
+ * após um POST precisa encontrar os dados que a API acabou de confirmar.
  */
 export async function comContextoRls(
   userId: number,
@@ -204,13 +203,15 @@ export async function comContextoRls(
   } catch (err) {
     return next(err as Error);
   }
-  if (req.destroyed || res.destroyed) {
+  if (req.aborted || res.destroyed) {
     client.release();
     return;
   }
   const store: RlsStore = { client, tail: Promise.resolve() };
   let finalizado = false;
   let timer: NodeJS.Timeout | undefined;
+  let conclusao: Promise<void> | undefined;
+  const endOriginal = res.end;
 
   const limparListeners = () => {
     if (timer) clearTimeout(timer);
@@ -218,35 +219,43 @@ export async function comContextoRls(
     res.off('close', aoFecharResposta);
     req.off('aborted', aoAbortarRequisicao);
     client.off('error', aoErroCliente);
+    res.end = endOriginal;
   };
 
   const finalizar = (commit: boolean, erroCliente?: Error) => {
-    if (finalizado) return;
+    if (finalizado) return conclusao ?? Promise.resolve();
     finalizado = true;
     limparListeners();
-    store.tail
+    let falha = erroCliente;
+    conclusao = store.tail
       .catch(() => undefined)
       .then(() => erroCliente ? undefined : client.query(commit ? 'COMMIT' : 'ROLLBACK'))
-      .catch((err) => console.error('[rls] falha ao finalizar transacao:', err.message))
+      .then(() => undefined)
+      .catch((err) => {
+        falha = err;
+        console.error('[rls] falha ao finalizar transacao:', err.message);
+        throw err;
+      })
       // Passar o erro remove do pool uma conexao que o PostgreSQL ja encerrou.
-      .finally(() => client.release(erroCliente));
+      .finally(() => client.release(falha));
+    return conclusao;
   };
 
   function aoFinalizarResposta() {
-    finalizar(res.statusCode < 400);
+    void finalizar(res.statusCode < 400).catch(() => undefined);
   }
   function aoFecharResposta() {
-    finalizar(false);
+    void finalizar(false).catch(() => undefined);
   }
   function aoAbortarRequisicao() {
-    finalizar(false);
+    void finalizar(false).catch(() => undefined);
   }
   function aoErroCliente(err: Error) {
     // Clientes retirados do pool precisam de listener proprio. Sem ele, um
     // encerramento administrativo/timeout emite "error" sem tratamento e pode
     // derrubar todo o processo Node.
     console.error('[rls] conexao da requisicao foi encerrada:', err.message);
-    finalizar(false, err);
+    void finalizar(false, err).catch(() => undefined);
   }
   try {
     await client.query('BEGIN');
@@ -256,16 +265,28 @@ export async function comContextoRls(
     return next(err as Error);
   }
   client.on('error', aoErroCliente);
-  if (req.destroyed || res.destroyed) {
-    finalizar(false);
+  if (req.aborted || res.destroyed) {
+    await finalizar(false);
     return;
   }
   res.once('finish', aoFinalizarResposta);
   res.once('close', aoFecharResposta);
   req.once('aborted', aoAbortarRequisicao);
+  res.end = function (...args: any[]) {
+    void finalizar(res.statusCode < 400).then(() => {
+      Reflect.apply(endOriginal, res, args);
+    }).catch((err) => {
+      if (res.headersSent) res.destroy(err);
+      else {
+        res.removeHeader('Content-Length');
+        next(err);
+      }
+    });
+    return res;
+  } as Response['end'];
   timer = setTimeout(() => {
     console.error(`[rls] transacao excedeu ${rlsTransactionTimeoutMs}ms; executando rollback`);
-    finalizar(false);
+    void finalizar(false).catch(() => undefined);
   }, rlsTransactionTimeoutMs);
   timer.unref();
   als.run(store, () => next());

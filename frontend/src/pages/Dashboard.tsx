@@ -191,7 +191,7 @@ export function Dashboard({ onSelecionar, onVerNoMapa }: { onSelecionar: (e: Emp
   }
 
   return (
-    <div>
+    <div className="h-full min-h-0 overflow-y-auto overscroll-contain pb-4">
       <header className="flex flex-wrap items-end justify-between gap-3 mb-5">
         <div>
           <p className="eyebrow mb-1">Cadastro & monitoramento</p>

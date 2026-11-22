@@ -4,7 +4,7 @@ import { LockupUptimeX } from '../components/LogoUptimeX';
 import { Waves } from '../components/ui/wave-background';
 import { PasswordInput } from '../components/PasswordInput';
 
-export function TelaLogin() {
+export function TelaLogin({ onQuemSomos }: { onQuemSomos?: () => void }) {
   const { login, carregando } = useAuth();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -108,6 +108,18 @@ export function TelaLogin() {
             <button onClick={entrar} disabled={carregando} className="btn-primary w-full mt-7">
               {carregando ? 'Autenticando…' : 'Acessar a central'}
             </button>
+
+            {onQuemSomos && (
+              <p className="mt-5 text-center">
+                <button
+                  type="button"
+                  onClick={onQuemSomos}
+                  className="font-grotesk text-[13px] text-muted hover:text-slate-200 underline-offset-4 hover:underline transition-colors"
+                >
+                  Quem somos
+                </button>
+              </p>
+            )}
           </div>
         </div>
       </div>

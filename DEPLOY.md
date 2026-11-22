@@ -63,6 +63,17 @@ docker compose version
 
 ## Safe production update
 
+Preserve the production `.env`, especially `DATA_ENCRYPTION_KEY`: changing it
+prevents decryption of existing SNMP credentials and Telegram tokens. Never copy
+the local database or local `.env` over the production installation. With HTTPS,
+set `COOKIE_SECURE=true` and keep the application behind the TLS reverse proxy.
+
+The images use Node.js 24. Before releasing a new build, run `npm ci` and
+`npm test` in `backend`, then `npm ci`, `npm run build`, and `npm run test:e2e`
+in `frontend`. Run `npm audit` in both directories. Browser tests use simulated
+API data; also verify authenticated reads and topology writes against a staging
+database. Do not send real Telegram alerts as part of an unattended smoke test.
+
 Create a database backup before changing the running release:
 
 ```bash
@@ -90,6 +101,17 @@ docker compose ps
 
 > The automatic installer (`instalar.sh` / `instalar.ps1`) performs these same steps for you,
 > including the idempotent schema apply, and never removes volumes.
+
+Only the database owner applies `004-snmp.sql`. The runtime worker checks the
+resource schema using reads and does not receive schema-alteration privileges.
+After updating, confirm that `/sobre`, `/sobre/`, and `/quem-somos` return the
+application and `/sobre/noc.jpg` returns an image. Confirm that nodes and edges
+can be created, moved, and reloaded before directing users to the release.
+
+If a Telegram token cannot be decrypted, other saved settings still load, but
+Telegram requires the original encryption key or a valid token saved again by an
+administrator. A device reporting an SNMP timeout requires a network/device
+check; it is not fixed by rebuilding the application.
 
 Check the public health endpoint through the frontend port:
 

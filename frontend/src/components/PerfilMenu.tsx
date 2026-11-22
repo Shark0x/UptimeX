@@ -139,7 +139,7 @@ export function PerfilMenu({ onLogout }: { onLogout: () => void }) {
     <div className="relative" ref={containerRef}>
       <button
         onClick={() => setAberto((v) => !v)}
-        className="flex items-center gap-2.5 group"
+        className="flex min-h-11 min-w-11 items-center justify-center gap-2.5 group"
         aria-haspopup="menu"
         aria-expanded={aberto}
         title="Meu perfil"
@@ -199,6 +199,19 @@ export function PerfilMenu({ onLogout }: { onLogout: () => void }) {
               <span className="flex-1">Novidades</span>
               {temNova && <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-signal-400 shadow-glow-signal" />}
             </button>
+            <a
+              href="/sobre"
+              role="menuitem"
+              onClick={() => setAberto(false)}
+              className="w-full text-left px-3 py-2 rounded-lg text-sm text-slate-200 hover:bg-white/[0.06] transition-colors flex items-center gap-2.5"
+            >
+              <svg className="w-4 h-4 text-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 11v5" />
+                <path d="M12 8h.01" />
+              </svg>
+              Quem somos
+            </a>
             <button
               onClick={() => { setAberto(false); setSenhaAberta(true); }}
               className="w-full text-left px-3 py-2 rounded-lg text-sm text-slate-200 hover:bg-white/[0.06] transition-colors flex items-center gap-2.5"
