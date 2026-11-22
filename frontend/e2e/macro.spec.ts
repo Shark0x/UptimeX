@@ -67,8 +67,17 @@ test('visão macro prioriza incidentes e mantém o layout responsivo', async ({ 
   await primeiroResumo;
   await expect(page.getByRole('heading', { name: 'Centro de Comando', exact: true })).toBeVisible();
   await expect(page.getByText('Saúde da frota', { exact: true })).toBeVisible();
-  await expect(page.getByText('Precisam de você agora', { exact: true })).toBeVisible();
+  await expect(page.getByText('Acabaram de cair', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /Backbone Norte/ })).toBeVisible();
+  const abrirQuedas = page.getByRole('button', { name: 'Ver todas as empresas em queda', exact: true });
+  if (testInfo.project.name === 'desktop-chromium') await abrirQuedas.hover();
+  else await abrirQuedas.click();
+  const quedas = page.getByRole('dialog', { name: 'Empresas em queda' });
+  await expect(quedas).toBeVisible();
+  await expect(quedas.getByRole('button')).toHaveCount(3);
+  await expect(quedas.getByRole('button').first()).toContainText('Distribuidora Atlântico');
+  await page.keyboard.press('Escape');
+  await expect(quedas).not.toBeVisible();
   await page.getByRole('button', { name: 'Frota', exact: true }).click();
   await expect(page.locator('.macro-company-card')).toHaveCount(12);
   const filtro = page.getByRole('group', { name: 'Filtrar por estado' });

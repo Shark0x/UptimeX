@@ -331,7 +331,7 @@ function PainelFrotaSaude({ online, degradado, offline, semMonitor, offlineEmpre
             <p className="eyebrow">Acabaram de cair</p>
             <button
               type="button"
-              onClick={() => setPopAberto((v) => !v)}
+              onClick={() => setPopAberto(true)}
               aria-haspopup="dialog"
               aria-expanded={popAberto}
               aria-label="Ver todas as empresas em queda"
