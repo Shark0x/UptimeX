@@ -18,11 +18,6 @@ const SUB_ABAS: { id: SubAba; label: (n: { antenas: number; edges: number }) => 
   { id: 'enlaces', label: (n) => `Matriz de Enlaces (${n.edges})` },
 ];
 
-function Kpi({ rotulo, valor, tom }: { rotulo: string; valor: string | number; tom?: 'offline' | 'warn' | 'online' }) {
-  const cor = tom === 'offline' ? 'text-offline' : tom === 'warn' ? 'text-warn' : tom === 'online' ? 'text-online' : 'text-slate-100';
-  return <div className="flex items-baseline gap-2"><span className={`stat-number text-lg font-mono font-bold ${cor}`}>{valor}</span><span className="text-[10px] uppercase tracking-widest text-muted font-mono">{rotulo}</span></div>;
-}
-
 export function Antenas({ onAbrirVisualizacaoTV }: { onAbrirVisualizacaoTV?: () => void }) {
   const [subAba, setSubAba] = useState<SubAba>('topologia');
   const [antenas, setAntenas] = useState<AntenaWireless[]>([]);
@@ -126,34 +121,37 @@ export function Antenas({ onAbrirVisualizacaoTV }: { onAbrirVisualizacaoTV?: () 
 
   return (
     <div className="flex min-h-0 flex-col h-full space-y-4 overflow-y-auto">
-      <header className="flex flex-wrap items-center justify-between gap-4 glass-panel p-4 border-signal-500/30 hud-corners">
-        <div className="flex items-center gap-3.5 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-signal-600/20 border border-signal-500/40 flex items-center justify-center text-signal-400"><svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M4.9 16.1C1 12.2 1 5.8 4.9 1.9" /><path d="M7.8 4.7a6.14 6.14 0 0 0-.8 7.5" /><circle cx="12" cy="9" r="2" /><path d="M16.2 4.8c2 2 2.26 5.11 .8 7.47" /><path d="M19.1 1.9c3.9 3.9 3.9 10.3 0 14.2" /><path d="M9.5 18h5" /><path d="m8 22 4-11 4 11" /></svg></div>
+      {/* z-30: a glass-panel cria contexto de empilhamento (backdrop-filter); sem z
+          explícito o canvas (irmão posterior no DOM) pintaria por cima do dropdown de Presets. */}
+      <div className="glass-panel relative z-30 flex flex-wrap items-center justify-between gap-x-5 gap-y-3 px-4 py-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/[0.04] text-slate-200">
+            <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M4.9 16.1C1 12.2 1 5.8 4.9 1.9" /><path d="M7.8 4.7a6.14 6.14 0 0 0-.8 7.5" /><circle cx="12" cy="9" r="2" /><path d="M16.2 4.8c2 2 2.26 5.11 .8 7.47" /><path d="M19.1 1.9c3.9 3.9 3.9 10.3 0 14.2" /><path d="M9.5 18h5" /><path d="m8 22 4-11 4 11" /></svg>
+          </div>
           <div className="min-w-0">
-            <h1 className="font-display text-xl font-bold text-slate-100">Painel de Criação — Antenas & Topologia</h1>
-            <p className="text-xs font-mono text-muted">Editor de infraestrutura wireless: equipamentos, enlaces e customização visual do mapa</p>
+            <h1 className="font-display text-base font-bold leading-tight text-slate-100">Antenas · Topologia</h1>
+            <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[11px] tabular-nums">
+              <span className="inline-flex items-center gap-1.5 text-online"><span className="h-1.5 w-1.5 rounded-full bg-online animate-pulse" />{resumo.online} no ar</span>
+              <span className="text-white/15">·</span>
+              <span className={resumo.offline > 0 ? 'text-offline' : 'text-muted'}>{resumo.offline} fora</span>
+              {resumo.degradadas > 0 && (<><span className="text-white/15">·</span><span className="text-warn">{resumo.degradadas} degrad.</span></>)}
+              <span className="text-white/15">·</span>
+              <span className="text-slate-300">{resumo.latMedia !== null ? `${resumo.latMedia}ms` : '—'} lat.</span>
+              <span className="text-white/15">·</span>
+              <span className="text-slate-300">{resumo.enlaces} enlaces</span>
+            </div>
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-2 rounded-lg border border-online/20 bg-online/5 px-3 py-2 text-[10px] font-mono uppercase tracking-wider text-online"><span className="w-2 h-2 rounded-full bg-online animate-pulse" />Monitoramento ao vivo</div>
+          <AntenaPresets onAplicado={recarregar} />
           {onAbrirVisualizacaoTV && (
-            <button onClick={onAbrirVisualizacaoTV} className="btn-ghost text-xs !py-2 !px-3.5 flex items-center gap-1.5 border border-signal-500/30 text-signal-400 hover:bg-signal-600/10">
-              <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><rect x="2" y="4" width="20" height="14" rx="2" /><path d="M8 21h8M12 18v3" /></svg>
-              Abrir Visualização TV
+            <button onClick={onAbrirVisualizacaoTV} title="Abrir no mural da TV (tela cheia)" className="btn-ghost text-xs !py-2 !px-3 flex items-center gap-1.5 border border-white/10 text-slate-300 hover:text-slate-100">
+              <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><rect x="2" y="4" width="20" height="14" rx="2" /><path d="M8 21h8M12 18v3" /></svg>
+              TV
             </button>
           )}
-        </div>
-      </header>
-
-      {/* z-30: a glass-panel cria contexto de empilhamento (backdrop-filter). Sem um
-          z-index explícito, o canvas das antenas (irmão posterior no DOM) pinta por
-          cima do dropdown de Presets. Isto sobe a toolbar inteira acima do board. */}
-      <div className="glass-panel p-4 flex items-center gap-5 flex-wrap relative z-30">
-        <Kpi rotulo="Total Antenas" valor={resumo.total} /><Kpi rotulo="Online" valor={resumo.online} tom="online" /><Kpi rotulo="Offline" valor={resumo.offline} tom={resumo.offline > 0 ? 'offline' : undefined} /><Kpi rotulo="Degradadas" valor={resumo.degradadas} tom={resumo.degradadas > 0 ? 'warn' : undefined} /><Kpi rotulo="Latência Média" valor={resumo.latMedia !== null ? `${resumo.latMedia}ms` : '—'} /><Kpi rotulo="Enlaces PTP" valor={resumo.enlaces} />
-        <div className="flex items-center gap-2 ml-auto">
-          <AntenaPresets onAplicado={recarregar} />
           {podeEditar && (
-            <button onClick={abrirNovaAntena} className="btn-primary text-xs !py-2 !px-3.5 shadow-glow-signal">+ Nova Antena</button>
+            <button onClick={abrirNovaAntena} className="btn-primary text-xs !py-2 !px-3.5">+ Nova Antena</button>
           )}
         </div>
       </div>
@@ -176,7 +174,6 @@ export function Antenas({ onAbrirVisualizacaoTV }: { onAbrirVisualizacaoTV?: () 
             <AntenaTopologia
               antenas={antenas}
               onAbrirAntena={(a) => setDrawerAntenaId(a.id)}
-              onNovaAntena={abrirNovaAntena}
               onNovoEnlace={abrirNovoEnlace}
               onEditarAntena={(a) => { setAntenaEditando(a); setModalAntenaAberto(true); }}
               onEditarEnlace={abrirEditarEnlace}

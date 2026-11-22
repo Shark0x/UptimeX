@@ -39,3 +39,18 @@ frontend/blob-report/
 frontend/public/downloads/*.exe
 frontend/public/downloads/*.zip
 frontend/public/downloads/agent-manifest.json
+
+# Chaves privadas, credenciais e backups locais
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.sqlite
+*.sqlite3
+*.dump
+.netrc
+.npmrc
+id_rsa
+id_ed25519
+backups/

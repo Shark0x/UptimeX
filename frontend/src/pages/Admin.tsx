@@ -15,6 +15,7 @@ import {
   type TipoAlarme,
 } from '../lib/audioAlarme';
 import { AuditoriaCentral } from '../components/AuditoriaCentral';
+import { ServidorSnmpCard } from '../components/ServidorSnmpCard';
 import { PasswordInput } from '../components/PasswordInput';
 import { APP_VERSION } from '../version';
 
@@ -496,6 +497,8 @@ export function Admin() {
               </div>
             </div>
           </div>
+
+          <ServidorSnmpCard />
         </div>
       )}
 

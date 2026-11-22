@@ -396,6 +396,16 @@ body {
   display: none;
 }
 
+/* Enlace de antena na queda: pisca em sincronia com o nó offline (mesmo ritmo
+   0.9s do alertBlink), mas só na opacidade — sem o scale, que distorceria o path. */
+@keyframes arestaPisca {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.18; }
+}
+.aresta-pisca {
+  animation: arestaPisca 0.9s ease-in-out infinite;
+}
+
 /* ---------- mapa (maplibre / openfreemap) ---------- */
 
 .maplibregl-map {
@@ -978,6 +988,9 @@ body {
   }
   .animate-alert-blink {
     animation: alertBlink 0.9s ease-in-out infinite !important;
+  }
+  .aresta-pisca {
+    animation: arestaPisca 0.9s ease-in-out infinite !important;
   }
   .animate-warn-pulse {
     animation: warnPulse 1.8s ease-in-out infinite !important;

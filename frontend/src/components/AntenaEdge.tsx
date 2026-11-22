@@ -191,15 +191,18 @@ export const AntenaEdge = memo(function AntenaEdge({
   const tipo = data?.tipo_enlace || 'ptp_wireless';
   const ehRaio = formato === 'raio';
 
-  // A SAÚDE (online/degradado/queda) aparece no OBJETO (nó) — vermelho e piscando.
-  // O enlace NÃO carrega status: ele só representa o TIPO de ligação. A cor vem da
-  // escolha do usuário ou de um padrão por tipo; nada de tracejado nem pisca aqui.
+  // A SAÚDE no ENLACE fica SÓ na queda: offline → VERMELHO e PISCANDO (em sincronia
+  // com o nó, 0.9s). Nos demais estados a linha volta ao normal — branco, ou a cor
+  // do usuário / o padrão por tipo (fibra/cabo).
+  const statusEnlace = data?.status;
+  const alarme = statusEnlace === 'offline';
   let corLinha: string;
-  if (data?.cor) corLinha = data.cor;
+  if (statusEnlace === 'offline') corLinha = '#FF2B3A';
+  else if (data?.cor) corLinha = data.cor;
   else if (ehRaio) corLinha = '#EEF3F7'; // relâmpago wireless: claro no tema escuro
   else if (tipo === 'fibra_torre') corLinha = '#00E5FF';
   else if (tipo === 'cabo_poe') corLinha = '#94A3B8';
-  else corLinha = '#EEF3F7'; // wireless genérico
+  else corLinha = '#EEF3F7'; // wireless genérico (branco)
 
   // Estilo do traço (sólida/tracejada/pontilhada): escolha do usuário pra diferenciar
   // enlaces — vale pra QUALQUER formato, inclusive o raio (ex.: raio tracejado = backup
@@ -240,11 +243,11 @@ export const AntenaEdge = memo(function AntenaEdge({
         d={edgePath}
         fill="none"
         stroke={corLinha}
-        strokeWidth={(selected ? larguraBase + 0.7 : larguraBase) + 2.2}
-        strokeOpacity={0.2}
+        strokeWidth={(selected ? larguraBase + 0.7 : larguraBase) + (alarme ? 3.2 : 2.2)}
+        strokeOpacity={alarme ? 0.4 : 0.2}
         strokeLinejoin={ehRaio ? 'miter' : 'round'}
         strokeLinecap={ehRaio ? 'butt' : 'round'}
-        className="transition-all duration-300"
+        className={`${alarme ? 'aresta-pisca ' : ''}transition-all duration-300`}
       />
 
       {/* Linha principal — no raio, relâmpago sólido de cantos vivos (miter) */}
@@ -257,7 +260,7 @@ export const AntenaEdge = memo(function AntenaEdge({
         strokeDasharray={strokeDash}
         strokeLinejoin={ehRaio ? 'miter' : 'round'}
         strokeLinecap={ehRaio ? 'butt' : 'round'}
-        className={`${deveAnimar ? 'animate-pulse' : ''} transition-all duration-300`}
+        className={`${alarme ? 'aresta-pisca' : deveAnimar ? 'animate-pulse' : ''} transition-all duration-300`}
       />
 
       {/* Rótulo central estilizado — some quando ocultado, mas as ações continuam

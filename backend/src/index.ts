@@ -32,6 +32,7 @@ import { iniciarAgendadorResumos } from './services/resumoService';
 import { iniciarServicoSeriesTemporais, pararServicoSeriesTemporais } from './services/pingSeriesService';
 import { iniciarServicoSnmpSeries, pararServicoSnmpSeries } from './services/snmp/series';
 import { iniciarColetaSnmpTodos } from './services/snmp/engine';
+import { iniciarColetaServidor } from './services/snmp/servidorSistema';
 import { carregarUsuarioAutenticado, usuarioPodeAcessarEmpresaAtual } from './middleware/auth';
 import { csrfMiddleware } from './middleware/csrf';
 import { parseCookies, SESSION_COOKIE } from './services/sessionService';
@@ -307,6 +308,7 @@ server.listen(PORT, BIND_HOST, async () => {
   await iniciarTodosDispositivos(io);
   await iniciarTodasAntenas(io);
   await iniciarColetaSnmpTodos(io);
+  iniciarColetaServidor();
   iniciarAgendadorResumos();
   iniciarRetencaoAuditoria();
 });

@@ -3,6 +3,13 @@ import { pool } from '../db/pool';
 import { authMiddleware, requireRole } from '../middleware/auth';
 import { telegramConfigurado } from '../services/telegramService';
 import { statusChavesMcp } from '../services/mcpKeyService';
+import { salvarConfig } from '../services/configService';
+import {
+  configPublicaServidor,
+  obterSnapshotServidor,
+  coletarServidorAgora,
+  reconfigurarServidor,
+} from '../services/snmp/servidorSistema';
 
 /**
  * Visão geral do sistema pro painel de administração: números da operação +
@@ -57,4 +64,49 @@ adminRouter.get('/acessos', async (req, res) => {
     [limite]
   );
   res.json(rows);
+});
+
+// --- SNMP do servidor que roda o uptimeX (alimenta a "Saúde do sistema" na Home) ---
+
+adminRouter.get('/servidor-snmp', async (_req, res) => {
+  res.json({ config: configPublicaServidor(), servidor: obterSnapshotServidor() });
+});
+
+adminRouter.put('/servidor-snmp', async (req, res) => {
+  const b = req.body || {};
+  const versao = b.snmp_versao === 'v3' ? 'v3' : 'v2c';
+  const porta = Number(b.porta_snmp) || 161;
+  const intervalo = Math.max(10, Number(b.intervalo_polling_seg) || 30);
+  const ativo = !!b.ativo;
+  const host = String(b.host || '').trim();
+  if (ativo && !host) return res.status(400).json({ erro: 'Informe o host/IP do servidor.' });
+  if (porta < 1 || porta > 65535) return res.status(400).json({ erro: 'Porta SNMP inválida.' });
+
+  const entradas: Record<string, string> = {
+    srv_ativo: ativo ? '1' : '0',
+    srv_nome: String(b.nome || '').trim() || 'Servidor uptimeX',
+    srv_host: host,
+    srv_porta: String(porta),
+    srv_versao: versao,
+    srv_usuario: String(b.snmp_usuario || '').trim(),
+    srv_nivel: String(b.snmp_nivel || 'authPriv'),
+    srv_auth_protocolo: String(b.snmp_auth_protocolo || '').trim(),
+    srv_priv_protocolo: String(b.snmp_priv_protocolo || '').trim(),
+    srv_intervalo: String(intervalo),
+  };
+  // Segredos: só sobrescreve quando um novo valor não-vazio é enviado (campo em
+  // branco = manter o que já está salvo).
+  if (typeof b.comunidade === 'string' && b.comunidade.trim()) entradas.srv_comunidade = b.comunidade.trim();
+  if (typeof b.snmp_auth_senha === 'string' && b.snmp_auth_senha.trim()) entradas.srv_auth_senha = b.snmp_auth_senha.trim();
+  if (typeof b.snmp_priv_senha === 'string' && b.snmp_priv_senha.trim()) entradas.srv_priv_senha = b.snmp_priv_senha.trim();
+
+  await salvarConfig(entradas);
+  const servidor = await coletarServidorAgora();
+  reconfigurarServidor();
+  res.json({ ok: true, config: configPublicaServidor(), servidor });
+});
+
+adminRouter.post('/servidor-snmp/coletar', async (_req, res) => {
+  const servidor = await coletarServidorAgora();
+  res.json({ ok: true, servidor });
 });

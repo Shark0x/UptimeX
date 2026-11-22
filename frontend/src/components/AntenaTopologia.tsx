@@ -489,18 +489,20 @@ export function AntenaTopologia({
 
           <button
             onClick={handleAutoOrganizar}
-            className="btn-ghost text-xs !py-1.5 !px-2.5 text-slate-300"
-            title="Organizar automaticamente por hierarquia de torres e enlaces"
+            className="btn-ghost !p-2 text-slate-300"
+            title="Auto-organizar por hierarquia de torres e enlaces"
+            aria-label="Auto-organizar"
           >
-            Auto-Organizar
+            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="5" rx="1" /><rect x="14" y="3" width="7" height="5" rx="1" /><rect x="8.5" y="16" width="7" height="5" rx="1" /><path d="M6.5 8v3a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2V8M12 13v3" /></svg>
           </button>
 
           <button
             onClick={() => { setNodeEditando(null); setNodeModalAberto(true); }}
-            className="btn-ghost text-xs !py-1.5 !px-2.5 text-slate-300"
+            className="btn-ghost !p-2 text-slate-300"
             title="Adicionar marcador visual sem monitoramento (torre, site, caixa)"
+            aria-label="Novo nó decorativo"
           >
-            + Nó Decorativo
+            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M12 8v8M8 12h8" /></svg>
           </button>
           </>)}
         </div>

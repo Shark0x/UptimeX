@@ -13,7 +13,13 @@ import {
  */
 
 const cache = new Map<string, string>();
-const CHAVES_SECRETAS = new Set(['telegram_bot_token']);
+const CHAVES_SECRETAS = new Set([
+  'telegram_bot_token',
+  // Credenciais SNMP do servidor do sistema (configuradas no Admin).
+  'srv_comunidade',
+  'srv_auth_senha',
+  'srv_priv_senha',
+]);
 
 export async function carregarConfig(): Promise<void> {
   try {

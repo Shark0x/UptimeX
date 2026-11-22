@@ -40,8 +40,8 @@ function CaminhosFlutuantes({ direcao }: { direcao: 1 | -1 }) {
           className="caminho-fluxo"
           style={
             {
-              '--dur': `${20 + c.id * 0.7}s`,
-              '--atraso': `-${c.id * 1.4}s`,
+              '--dur': `${10 + c.id * 0.35}s`,
+              '--atraso': `-${c.id * 0.7}s`,
             } as React.CSSProperties
           }
         />

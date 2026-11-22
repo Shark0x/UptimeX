@@ -435,6 +435,7 @@ export interface StatusServidor {
   nome: string;
   ip: string | null;
   status: string | null;
+  erro?: string | null;
   cpu_pct: number | null;
   cpu_cores: number | null;
   memoria_pct: number | null;
@@ -454,10 +455,52 @@ export interface StatusSistema {
   servidor: StatusServidor | null;
 }
 
+export interface ServidorSnmpConfig {
+  ativo: boolean;
+  nome: string;
+  host: string;
+  porta_snmp: number;
+  snmp_versao: 'v2c' | 'v3';
+  snmp_usuario: string;
+  snmp_nivel: string;
+  snmp_auth_protocolo: string;
+  snmp_priv_protocolo: string;
+  intervalo_polling_seg: number;
+  comunidade_definida: boolean;
+  auth_senha_definida: boolean;
+  priv_senha_definida: boolean;
+}
+
+export interface ServidorSnmpResposta {
+  config: ServidorSnmpConfig;
+  servidor: StatusServidor | null;
+}
+
+export interface ServidorSnmpPayload {
+  ativo: boolean;
+  nome: string;
+  host: string;
+  porta_snmp: number;
+  snmp_versao: 'v2c' | 'v3';
+  snmp_usuario?: string;
+  snmp_nivel?: string;
+  snmp_auth_protocolo?: string;
+  snmp_priv_protocolo?: string;
+  intervalo_polling_seg: number;
+  comunidade?: string;
+  snmp_auth_senha?: string;
+  snmp_priv_senha?: string;
+}
+
 export const api = {
   dashboard: (range: DashboardRange): Promise<DashboardData> =>
     req(`/dashboard?range=${range}`),
   status: (): Promise<StatusSistema> => req('/status'),
+  servidorSnmp: (): Promise<ServidorSnmpResposta> => req('/admin/servidor-snmp'),
+  salvarServidorSnmp: (payload: ServidorSnmpPayload): Promise<ServidorSnmpResposta & { ok: boolean }> =>
+    req('/admin/servidor-snmp', { method: 'PUT', body: JSON.stringify(payload) }),
+  coletarServidorSnmp: (): Promise<{ ok: boolean; servidor: StatusServidor | null }> =>
+    req('/admin/servidor-snmp/coletar', { method: 'POST' }),
   login: (username: string, password: string): Promise<{ user: Usuario }> =>
     req('/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) }),
   sessaoAtual: (): Promise<{ user: Usuario | null }> => req('/auth/me'),

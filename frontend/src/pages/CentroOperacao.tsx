@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
@@ -726,49 +728,101 @@ function ViewFrota({
 
 /* ======================= VIEW: TENDÊNCIAS ======================= */
 function ViewTendencias({ dados }: { dados: DashboardData | null }) {
+  const serie = dados?.quedasNoTempo ?? [];
+  const totalQuedas = serie.reduce((s, q) => s + q.quedas, 0);
+  const diasComQueda = serie.filter((q) => q.quedas > 0).length;
+  const pior = serie.reduce<{ dia: string; quedas: number } | null>(
+    (m, q) => (!m || q.quedas > m.quedas ? { dia: q.dia, quedas: q.quedas } : m),
+    null
+  );
+  const picoEmpresas = serie.reduce((m, q) => Math.max(m, q.empresasAfetadas), 0);
+  const mediaDia = serie.length ? totalQuedas / serie.length : 0;
+
   const quedasEmpresa = (dados?.quedasPorEmpresa ?? []).map((q) => ({
-    nome: q.nome.length > 20 ? q.nome.slice(0, 18) + '…' : q.nome,
+    nome: q.nome.length > 18 ? q.nome.slice(0, 16) + '…' : q.nome,
     nomeCompleto: q.nome,
     quedas: q.quedas,
   }));
-  const quedasTempo = (dados?.quedasNoTempo ?? []).map((q) => ({ dia: diaCurto(q.dia), quedas: q.quedas }));
+  const quedasTempo = serie.map((q) => ({ dia: diaCurto(q.dia), quedas: q.quedas }));
+  const afetadasTempo = serie.map((q) => ({ dia: diaCurto(q.dia), empresas: q.empresasAfetadas }));
 
   return (
-    <div className="grid gap-3 lg:grid-cols-2">
-      <section className={`${PANEL} hud-corners p-5`}>
-        <p className="eyebrow">Quedas por empresa</p>
-        <h2 className="mb-3 mt-1 font-grotesk font-semibold text-slate-100">Ranking de quedas no período</h2>
-        {quedasEmpresa.length === 0 ? (
-          <p className="py-12 text-center font-mono text-sm text-muted">Nenhuma queda registrada no período.</p>
-        ) : (
-          <ResponsiveContainer width="100%" height={280}>
-            <BarChart data={quedasEmpresa} layout="vertical" margin={{ top: 4, right: 16, bottom: 4, left: 8 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-              <XAxis type="number" tick={{ fontSize: 11, fontFamily: 'IBM Plex Mono', fill: '#94a3b8' }} stroke="#475569" allowDecimals={false} />
-              <YAxis type="category" dataKey="nome" width={120} tick={{ fontSize: 11, fontFamily: 'IBM Plex Mono', fill: '#cbd5e1' }} stroke="#475569" />
-              <Tooltip cursor={{ fill: 'rgba(255,255,255,0.04)' }} contentStyle={tooltipRecharts} labelStyle={{ color: '#f4f5f8' }} itemStyle={{ color: '#e9eaf2' }} formatter={(v: number) => [`${v} quedas`, '']} labelFormatter={(_, p) => p?.[0]?.payload?.nomeCompleto ?? ''} />
-              <Bar dataKey="quedas" radius={[0, 4, 4, 0]}>
-                {quedasEmpresa.map((_, i) => <Cell key={i} fill={COR_OFFLINE} />)}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        )}
-      </section>
+    <div className="space-y-3">
+      {/* KPIs do período */}
+      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+        <MetricCard rotulo="total de quedas" valor={totalQuedas} caption="no período" />
+        <MetricCard rotulo="pior dia" valor={pior ? pior.quedas : 0} cor={COR_OFFLINE} caption={pior && pior.quedas > 0 ? `${diaCurto(pior.dia)} · ${pior.quedas} quedas` : 'sem quedas'} />
+        <MetricCard rotulo="média / dia" valor={mediaDia.toFixed(1)} caption={`${diasComQueda} de ${serie.length} dias com queda`} />
+        <MetricCard rotulo="pico empresas/dia" valor={picoEmpresas} cor={COR_WARN} caption="afetadas num mesmo dia" />
+      </div>
 
-      <section className={`${PANEL} hud-corners p-5`}>
-        <p className="eyebrow">Novas quedas por dia</p>
-        <h2 className="mb-3 mt-1 font-grotesk font-semibold text-slate-100">Quedas ao longo do tempo</h2>
-        {quedasTempo.length === 0 ? (
+      {/* Dois gráficos lado a lado */}
+      <div className="grid gap-3 lg:grid-cols-2">
+        <section className={`${PANEL} hud-corners p-5`}>
+          <p className="eyebrow">Quedas por empresa</p>
+          <h2 className="mb-3 mt-1 font-grotesk font-semibold text-slate-100">Ranking de quedas no período</h2>
+          {quedasEmpresa.length === 0 ? (
+            <p className="py-12 text-center font-mono text-sm text-muted">Nenhuma queda registrada no período.</p>
+          ) : (
+            <ResponsiveContainer width="100%" height={280}>
+              <BarChart data={quedasEmpresa} layout="vertical" margin={{ top: 4, right: 16, bottom: 4, left: 8 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
+                <XAxis type="number" tick={{ fontSize: 11, fontFamily: 'IBM Plex Mono', fill: '#94a3b8' }} stroke="#475569" allowDecimals={false} />
+                <YAxis type="category" dataKey="nome" width={118} tick={{ fontSize: 10.5, fontFamily: 'IBM Plex Mono', fill: '#cbd5e1' }} stroke="#475569" />
+                <Tooltip cursor={{ fill: 'rgba(255,255,255,0.04)' }} contentStyle={tooltipRecharts} labelStyle={{ color: '#f4f5f8' }} itemStyle={{ color: '#e9eaf2' }} formatter={(v: number) => [`${v} quedas`, '']} labelFormatter={(_, p) => p?.[0]?.payload?.nomeCompleto ?? ''} />
+                <Bar dataKey="quedas" radius={[0, 4, 4, 0]}>
+                  {quedasEmpresa.map((_, i) => <Cell key={i} fill={COR_OFFLINE} />)}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          )}
+        </section>
+
+        <section className={`${PANEL} hud-corners p-5`}>
+          <p className="eyebrow">Novas quedas por dia</p>
+          <h2 className="mb-3 mt-1 font-grotesk font-semibold text-slate-100">Quedas ao longo do tempo</h2>
+          {quedasTempo.length === 0 ? (
+            <p className="py-12 text-center font-mono text-sm text-muted">Nenhuma queda registrada no período.</p>
+          ) : (
+            <ResponsiveContainer width="100%" height={280}>
+              <BarChart data={quedasTempo} margin={{ top: 4, right: 8, bottom: 4, left: -16 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
+                <XAxis dataKey="dia" tick={{ fontSize: 10, fontFamily: 'IBM Plex Mono', fill: '#94a3b8' }} stroke="#475569" interval="preserveStartEnd" minTickGap={20} />
+                <YAxis tick={{ fontSize: 11, fontFamily: 'IBM Plex Mono', fill: '#94a3b8' }} stroke="#475569" allowDecimals={false} />
+                <Tooltip cursor={{ fill: 'rgba(255,255,255,0.04)' }} contentStyle={tooltipRecharts} labelStyle={{ color: '#f4f5f8' }} itemStyle={{ color: '#e9eaf2' }} formatter={(v: number) => [`${v} quedas`, '']} />
+                <Bar dataKey="quedas" fill={COR_WARN} radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          )}
+        </section>
+      </div>
+
+      {/* Alcance do impacto — preenche o espaço de baixo */}
+      <section className={`${PANEL} p-5`}>
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <p className="eyebrow">Alcance do impacto</p>
+            <h2 className="mt-1 font-grotesk font-semibold text-slate-100">Empresas afetadas por dia</h2>
+          </div>
+          <p className="font-mono text-[10px] text-muted">pico de <strong className="text-slate-200">{picoEmpresas}</strong> empresas num mesmo dia</p>
+        </div>
+        {afetadasTempo.length === 0 ? (
           <p className="py-12 text-center font-mono text-sm text-muted">Nenhuma queda registrada no período.</p>
         ) : (
-          <ResponsiveContainer width="100%" height={280}>
-            <BarChart data={quedasTempo} margin={{ top: 4, right: 8, bottom: 4, left: -16 }}>
+          <ResponsiveContainer width="100%" height={220}>
+            <AreaChart data={afetadasTempo} margin={{ top: 6, right: 12, bottom: 4, left: -16 }}>
+              <defs>
+                <linearGradient id="gradAfetadas" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={COR_TEAL} stopOpacity={0.35} />
+                  <stop offset="100%" stopColor={COR_TEAL} stopOpacity={0.02} />
+                </linearGradient>
+              </defs>
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-              <XAxis dataKey="dia" tick={{ fontSize: 10, fontFamily: 'IBM Plex Mono', fill: '#94a3b8' }} stroke="#475569" interval="preserveStartEnd" minTickGap={20} />
+              <XAxis dataKey="dia" tick={{ fontSize: 10, fontFamily: 'IBM Plex Mono', fill: '#94a3b8' }} stroke="#475569" interval="preserveStartEnd" minTickGap={24} />
               <YAxis tick={{ fontSize: 11, fontFamily: 'IBM Plex Mono', fill: '#94a3b8' }} stroke="#475569" allowDecimals={false} />
-              <Tooltip cursor={{ fill: 'rgba(255,255,255,0.04)' }} contentStyle={tooltipRecharts} labelStyle={{ color: '#f4f5f8' }} itemStyle={{ color: '#e9eaf2' }} formatter={(v: number) => [`${v} quedas`, '']} />
-              <Bar dataKey="quedas" fill={COR_WARN} radius={[4, 4, 0, 0]} />
-            </BarChart>
+              <Tooltip cursor={{ stroke: 'rgba(255,255,255,0.14)' }} contentStyle={tooltipRecharts} labelStyle={{ color: '#f4f5f8' }} itemStyle={{ color: '#e9eaf2' }} formatter={(v: number) => [`${v} empresas`, '']} />
+              <Area type="monotone" dataKey="empresas" stroke={COR_TEAL} strokeWidth={2} fill="url(#gradAfetadas)" />
+            </AreaChart>
           </ResponsiveContainer>
         )}
       </section>
@@ -930,11 +984,15 @@ export function CentroOperacao({ onSelecionar }: { onSelecionar: (e: Empresa) =>
   const mostraPeriodo = view === 'tendencias' || view === 'incidentes';
   const haQueda = empresas.some((e) => classificar(e) === 'offline');
 
+  // items-start + max-h-full + flex-none/sm:flex-1: o palco adapta a altura ao
+  // conteúdo (view curta como Comando → a borda abraça o conteúdo, sem retângulo
+  // vazio), mas uma view cheia (Frota/Tendências) cresce até o teto e rola por
+  // dentro — a borda só vai até embaixo quando o conteúdo realmente preenche.
   return (
-    <main className="flex h-full flex-col gap-2 overflow-hidden sm:flex-row sm:gap-3" aria-busy={atualizando}>
+    <main className="flex h-full flex-col items-stretch gap-2 overflow-hidden sm:flex-row sm:items-start sm:gap-3" aria-busy={atualizando}>
       <DockLateral ativo={view} aoTrocar={setView} atualizando={atualizando} aoAtualizar={atualizarTudo} />
 
-      <section className={`${STAGE} min-h-0 min-w-0 flex-1 overflow-y-auto p-3 sm:p-5 lg:p-6`}>
+      <section className={`${STAGE} min-h-0 min-w-0 w-full max-h-full flex-none overflow-y-auto p-3 sm:w-auto sm:flex-1 sm:p-5 lg:p-6`}>
         <CabecalhoView
           titulo={meta[view].titulo}
           descricao={meta[view].descricao}
