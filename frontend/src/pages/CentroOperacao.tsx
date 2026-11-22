@@ -250,6 +250,24 @@ function DockLateral({
 
 /* ---------- saúde da frota (veredito + composição + destaques) ---------- */
 function PainelFrotaSaude({ online, degradado, offline, semMonitor, offlineEmpresas, agora, aoSelecionar }: { online: number; degradado: number; offline: number; semMonitor: number; offlineEmpresas: ResumoStatusEmpresa[]; agora: number; aoSelecionar: (e: Empresa) => void }) {
+  const [popAberto, setPopAberto] = useState(false);
+  const popContainerRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!popAberto) return;
+    function aoClicarFora(e: PointerEvent) {
+      if (popContainerRef.current && !popContainerRef.current.contains(e.target as Node)) setPopAberto(false);
+    }
+    function aoEsc(e: KeyboardEvent) {
+      if (e.key === 'Escape') setPopAberto(false);
+    }
+    document.addEventListener('pointerdown', aoClicarFora);
+    document.addEventListener('keydown', aoEsc);
+    return () => {
+      document.removeEventListener('pointerdown', aoClicarFora);
+      document.removeEventListener('keydown', aoEsc);
+    };
+  }, [popAberto]);
+
   const total = online + degradado + offline + semMonitor;
   const base = Math.max(1, total);
   const dispPct = total > 0 ? Math.round((online / total) * 100) : 0;
@@ -303,8 +321,28 @@ function PainelFrotaSaude({ online, degradado, offline, semMonitor, offlineEmpre
       </div>
 
       {offlineEmpresas.length > 0 && (
-        <div className="mt-4">
-          <p className="eyebrow mb-2">Acabaram de cair</p>
+        <div
+          ref={popContainerRef}
+          className="relative mt-4"
+          onPointerEnter={(e) => { if (e.pointerType === 'mouse') setPopAberto(true); }}
+          onPointerLeave={(e) => { if (e.pointerType === 'mouse') setPopAberto(false); }}
+        >
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <p className="eyebrow">Acabaram de cair</p>
+            <button
+              type="button"
+              onClick={() => setPopAberto((v) => !v)}
+              aria-haspopup="dialog"
+              aria-expanded={popAberto}
+              aria-label="Ver todas as empresas em queda"
+              className="grid h-7 w-7 place-items-center rounded-lg border border-white/10 text-muted transition-colors hover:bg-white/[0.06] hover:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-400"
+            >
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <circle cx="12" cy="12" r="9" /><path d="M12 11v5" /><path d="M12 8h.01" />
+              </svg>
+            </button>
+          </div>
+
           <div className="flex flex-wrap items-center gap-1.5">
             {offlineEmpresas.slice(0, MAX_AVATARES).map((e) => (
               <button
@@ -320,11 +358,47 @@ function PainelFrotaSaude({ online, degradado, offline, semMonitor, offlineEmpre
               </button>
             ))}
             {offlineEmpresas.length > MAX_AVATARES && (
-              <span className="grid h-9 min-w-9 place-items-center rounded-lg border border-white/10 bg-white/[0.03] px-1.5 font-mono text-[11px] text-muted">
+              <button
+                type="button"
+                onClick={() => setPopAberto(true)}
+                aria-label="Ver todas as empresas em queda"
+                className="grid h-9 min-w-9 place-items-center rounded-lg border border-white/10 bg-white/[0.03] px-1.5 font-mono text-[11px] text-muted transition-colors hover:bg-white/[0.06] hover:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-400"
+              >
                 +{offlineEmpresas.length - MAX_AVATARES}
-              </span>
+              </button>
             )}
           </div>
+
+          {popAberto && (
+            <div
+              role="dialog"
+              aria-label="Empresas em queda"
+              className="absolute right-0 top-full z-50 mt-2 max-h-72 w-72 max-w-[calc(100vw-2rem)] overflow-y-auto glass-panel border-white/15 p-1.5 shadow-2xl animate-fade-in"
+            >
+              {offlineEmpresas.map((e) => {
+                const queda = tempoDeQueda(e.offline_desde, agora);
+                return (
+                  <button
+                    key={e.id}
+                    type="button"
+                    onClick={() => { setPopAberto(false); aoSelecionar({ id: e.id, nome: e.nome, foto_url: e.foto_url, endereco: e.endereco }); }}
+                    className="flex w-full items-center gap-2.5 rounded-lg p-2 text-left transition-colors hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-400"
+                  >
+                    <AvatarEmpresa empresa={e} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-grotesk text-[13px] font-semibold text-slate-100">{e.nome}</span>
+                      <span className="mt-0.5 block font-mono text-[10px] text-muted">
+                        {Number(e.offline)} fora{queda ? ` · ${queda}` : ''}
+                      </span>
+                    </span>
+                    <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-muted" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                      <path d="M9 18l6-6-6-6" />
+                    </svg>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
     </section>
