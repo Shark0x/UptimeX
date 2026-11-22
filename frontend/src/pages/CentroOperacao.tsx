@@ -246,22 +246,19 @@ function DockLateral({
 }
 
 /* ---------- saúde da frota (veredito + composição + destaques) ---------- */
-function PainelFrotaSaude({ online, degradado, offline, semMonitor }: { online: number; degradado: number; offline: number; semMonitor: number }) {
+function PainelFrotaSaude({ online, degradado, offline, semMonitor, offlineEmpresas, agora, aoSelecionar }: { online: number; degradado: number; offline: number; semMonitor: number; offlineEmpresas: ResumoStatusEmpresa[]; agora: number; aoSelecionar: (e: Empresa) => void }) {
   const total = online + degradado + offline + semMonitor;
   const base = Math.max(1, total);
   const dispPct = total > 0 ? Math.round((online / total) * 100) : 0;
   const haQueda = offline > 0;
-  const haDeg = degradado > 0;
-  const verdNum = haQueda ? offline : haDeg ? degradado : online;
+  const verdNum = haQueda ? offline : online;
   const verdWord = haQueda
     ? offline === 1 ? 'empresa\nem queda' : 'empresas\nem queda'
-    : haDeg
-      ? degradado === 1 ? 'empresa\nem atenção' : 'empresas\nem atenção'
-      : 'empresas\nno ar';
-  const corVerd = haQueda ? COR_OFFLINE : haDeg ? COR_WARN : COR_ONLINE;
+    : online === 1 ? 'empresa\nno ar' : 'empresas\nno ar';
+  const corVerd = haQueda ? COR_OFFLINE : COR_TEAL;
   const estados = [
-    { c: COR_ONLINE, v: online, r: 'no ar' },
-    { c: COR_WARN, v: degradado, r: 'atenção' },
+    { c: COR_TEAL, v: online, r: 'no ar' },
+    { c: COR_MUTED, v: degradado, r: 'atenção' },
     { c: COR_OFFLINE, v: offline, r: 'em queda' },
     { c: COR_MUTED, v: semMonitor, r: 'sem monitor' },
   ];
@@ -293,17 +290,12 @@ function PainelFrotaSaude({ online, degradado, offline, semMonitor }: { online: 
         ))}
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-2.5">
-        {estados.map((e) => (
-          <div key={e.r} className="flex items-center gap-2.5 rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2.5">
-            <span className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: e.c }} />
-            <div className="min-w-0">
-              <p className="font-titulo text-[22px] leading-none tabular-nums text-slate-100">{e.v}</p>
-              <p className="mt-0.5 font-mono text-[9px] uppercase tracking-wider text-muted">
-                {e.r} · {total > 0 ? Math.round((e.v / total) * 100) : 0}%
-              </p>
-            </div>
-          </div>
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[9px] uppercase tracking-wider text-muted">
+        {estados.filter((e) => e.v > 0).map((e) => (
+          <span key={e.r} className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 shrink-0 rounded-[3px]" style={{ background: e.c }} />
+            <span className="tabular-nums text-slate-300">{e.v}</span> {e.r}
+          </span>
         ))}
       </div>
     </section>
@@ -537,82 +529,36 @@ function ViewComando({
     return b;
   }, [classificadas]);
 
-  const criticas = useMemo(
+  const offlineRecentes = useMemo(
     () =>
       classificadas
-        .filter((i) => i.status === 'offline' || i.status === 'degradado')
+        .filter((i) => i.status === 'offline')
         .sort((a, b) => {
-          const ord = (s: StatusEmpresa) => (s === 'offline' ? 0 : 1);
-          const d = ord(a.status) - ord(b.status);
-          if (d !== 0) return d;
-          return Number(b.e.offline) - Number(a.e.offline);
+          const ta = a.e.offline_desde ? new Date(a.e.offline_desde).getTime() : 0;
+          const tb = b.e.offline_desde ? new Date(b.e.offline_desde).getTime() : 0;
+          return tb - ta;
         })
-        .slice(0, 6),
+        .map((i) => i.e),
     [classificadas]
   );
 
   return (
     <div className="space-y-3">
       <div className="grid gap-3 lg:grid-cols-2">
-        {/* saúde da frota — veredito + composição + destaques */}
-        <PainelFrotaSaude online={resumo.online} degradado={resumo.degradado} offline={resumo.offline} semMonitor={resumo.semMonitor} />
-
-        {/* saúde do sistema */}
+        {/* saúde do sistema (servidor) à esquerda */}
         <PainelSistema status={status} />
+
+        {/* saúde da frota — veredito + composição + empresas OFF à direita */}
+        <PainelFrotaSaude
+          online={resumo.online}
+          degradado={resumo.degradado}
+          offline={resumo.offline}
+          semMonitor={resumo.semMonitor}
+          offlineEmpresas={offlineRecentes}
+          agora={agora}
+          aoSelecionar={aoSelecionar}
+        />
       </div>
-
-      {/* KPIs */}
-      <section className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-        <MetricCard rotulo="no ar · empresas" valor={resumo.online} caption="frota operacional" destaque />
-        <MetricCard rotulo="dispositivos fora" valor={resumo.dispOffline} cor={COR_OFFLINE} caption={`em ${resumo.offline} empresas`} />
-        <MetricCard rotulo="degradadas" valor={resumo.degradado} cor={COR_WARN} caption="latência / perda alta" />
-        <MetricCard rotulo="sem monitor" valor={resumo.semMonitor} caption="sem telemetria conclusiva" />
-      </section>
-
-      {/* precisam de você agora */}
-      <section className={`${PANEL} p-4 sm:p-5`}>
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <p className="eyebrow">Precisam de você agora</p>
-          {criticas.length > 0 && (
-            <span className="font-mono text-[10px] uppercase tracking-wider text-signal-400">
-              {criticas.length} {criticas.length === 1 ? 'ativo' : 'ativos'} · pior primeiro
-            </span>
-          )}
-        </div>
-        {criticas.length === 0 ? (
-          <div className="flex items-center gap-3 rounded-xl border border-dashed border-online/25 bg-online/[0.03] px-4 py-4">
-            <span className="h-2.5 w-2.5 rounded-full bg-online" style={{ boxShadow: '0 0 10px rgba(47,215,113,0.8)' }} />
-            <p className="text-[13px] text-slate-300">
-              <strong className="font-semibold text-slate-100">Nada pendente.</strong> A lista aparece aqui no instante em que algo cair.
-            </p>
-          </div>
-        ) : (
-          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-            {criticas.map(({ e, status }) => {
-              const queda = status === 'offline' ? tempoDeQueda(e.offline_desde, agora) : null;
-              return (
-                <button
-                  key={e.id}
-                  type="button"
-                  onClick={() => aoSelecionar({ id: e.id, nome: e.nome, foto_url: e.foto_url, endereco: e.endereco })}
-                  data-status={status}
-                  className="macro-company-card group relative flex items-center gap-3 overflow-hidden rounded-xl border border-white/[0.08] p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-400"
-                >
-                  <span className="absolute inset-y-0 left-0 w-1" style={{ background: status === 'offline' ? COR_OFFLINE : COR_WARN }} />
-                  <AvatarEmpresa empresa={e} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-grotesk text-[13px] font-semibold text-slate-100">{e.nome}</span>
-                    <span className="mt-0.5 block font-mono text-[10px] text-muted">
-                      {status === 'offline' ? `${Number(e.offline)} fora` : `${Number(e.degradados)} ${Number(e.degradados) === 1 ? 'lento' : 'lentos'}`}
-                      {queda ? ` · ${queda}` : ''}
-                    </span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </section>
     </div>
   );
 }
