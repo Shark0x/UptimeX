@@ -9,6 +9,30 @@ const enderecoMonitorado = z.string().trim().max(45).superRefine((valor, context
 const portaSnmp = z.coerce.number().int().min(1).max(65535)
   .refine(portaSnmpPermitida, 'Porta SNMP fora de SNMP_ALLOWED_PORTS.');
 
+export const servidorSnmpSchema = z.object({
+  ativo: z.boolean(),
+  nome: z.string().trim().max(150).default('Servidor uptimeX'),
+  host: z.string().trim().max(45),
+  porta_snmp: portaSnmp.default(161),
+  intervalo_polling_seg: z.coerce.number().int().min(10).max(3600).default(30),
+  snmp_versao: z.enum(['v2c', 'v3']).default('v2c'),
+  snmp_usuario: z.string().trim().max(100).optional(),
+  snmp_nivel: z.enum(['noAuthNoPriv', 'authNoPriv', 'authPriv']).default('authPriv'),
+  snmp_auth_protocolo: z.enum(['', 'md5', 'sha', 'sha224', 'sha256', 'sha384', 'sha512']).optional(),
+  snmp_priv_protocolo: z.enum(['', 'des', 'aes', 'aes256b', 'aes256r']).optional(),
+  comunidade: z.string().max(200).optional(),
+  snmp_auth_senha: z.string().max(200).optional(),
+  snmp_priv_senha: z.string().max(200).optional(),
+}).superRefine((valor, contexto) => {
+  if (valor.host || valor.ativo) {
+    const resultado = validarDestinoMonitoramento(valor.host);
+    if (!resultado.ok) contexto.addIssue({ code: 'custom', path: ['host'], message: resultado.motivo });
+  }
+  if (valor.ativo && valor.snmp_versao === 'v3' && !valor.snmp_usuario) {
+    contexto.addIssue({ code: 'custom', path: ['snmp_usuario'], message: 'Informe o usuario SNMPv3.' });
+  }
+});
+
 export const loginSchema = z.object({
   username: z.string().trim().min(1).max(50),
   password: z.string().min(1).max(200),

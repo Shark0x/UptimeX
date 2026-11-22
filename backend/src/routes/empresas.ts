@@ -224,7 +224,9 @@ empresasRouter.delete('/:id', requireRole('admin'), async (req, res) => {
     empresaId,
     'Removeu empresa',
     req.ip,
-    { usuarioId: req.user!.id, empresaId }
+    // A empresa ja foi removida: manter o ID em entidade_id, sem criar uma
+    // referencia estrangeira para um registro que nao existe mais.
+    { usuarioId: req.user!.id, empresaId: null }
   );
   res.json({ ok: true });
 });

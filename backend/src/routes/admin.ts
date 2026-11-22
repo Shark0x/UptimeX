@@ -4,6 +4,8 @@ import { authMiddleware, requireRole } from '../middleware/auth';
 import { telegramConfigurado } from '../services/telegramService';
 import { statusChavesMcp } from '../services/mcpKeyService';
 import { salvarConfig } from '../services/configService';
+import { validateBody } from '../middleware/validate';
+import { servidorSnmpSchema } from '../validation/schemas';
 import {
   configPublicaServidor,
   obterSnapshotServidor,
@@ -72,7 +74,7 @@ adminRouter.get('/servidor-snmp', async (_req, res) => {
   res.json({ config: configPublicaServidor(), servidor: obterSnapshotServidor() });
 });
 
-adminRouter.put('/servidor-snmp', async (req, res) => {
+adminRouter.put('/servidor-snmp', validateBody(servidorSnmpSchema), async (req, res) => {
   const b = req.body || {};
   const versao = b.snmp_versao === 'v3' ? 'v3' : 'v2c';
   const porta = Number(b.porta_snmp) || 161;
