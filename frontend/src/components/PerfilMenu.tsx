@@ -139,7 +139,7 @@ export function PerfilMenu({ onLogout }: { onLogout: () => void }) {
     <div className="relative" ref={containerRef}>
       <button
         onClick={() => setAberto((v) => !v)}
-        className="flex min-h-11 min-w-11 items-center justify-center gap-2.5 group"
+        className="relative z-[60] flex min-h-11 min-w-11 items-center justify-center gap-2.5 group"
         aria-haspopup="menu"
         aria-expanded={aberto}
         title="Meu perfil"
@@ -158,6 +158,14 @@ export function PerfilMenu({ onLogout }: { onLogout: () => void }) {
           <p className="text-[10px] uppercase tracking-widest text-muted font-mono">{usuario.role}</p>
         </div>
       </button>
+
+      {aberto && (
+        <div
+          aria-hidden
+          onClick={() => setAberto(false)}
+          className="fixed inset-0 z-50 bg-black/20 backdrop-blur-sm animate-fade-in"
+        />
+      )}
 
       {aberto && (
         <div

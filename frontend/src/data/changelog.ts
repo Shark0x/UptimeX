@@ -27,6 +27,30 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    versao: '1.6.0',
+    data: '2026-11-22',
+    titulo: 'Centro de Comando mais limpo',
+    destaque:
+      'O Centro de Comando ficou mais enxuto: foco na saúde do servidor e nas empresas que caíram, com atalho para ir direto à empresa.',
+    mudancas: [
+      {
+        tipo: 'melhoria',
+        texto:
+          'Centro de Comando mais limpo e profissional: menos números e cores competindo, com a saúde do servidor e as empresas em queda em destaque.',
+      },
+      {
+        tipo: 'melhoria',
+        texto:
+          'As empresas que caíram aparecem como avatares no painel; um atalho (ícone de informação) lista quem acabou de cair, com o tempo de queda, e leva direto à empresa.',
+      },
+      {
+        tipo: 'melhoria',
+        texto:
+          'Ao abrir o menu de perfil, o fundo da tela fica desfocado para destacar o menu.',
+      },
+    ],
+  },
+  {
     versao: '1.5.0',
     data: '2026-11-17',
     titulo: 'Centro de Operação reorganizado',

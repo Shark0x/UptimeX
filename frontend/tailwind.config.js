@@ -112,6 +112,10 @@ export default {
           '0%': { transform: 'translateY(-100%)' },
           '100%': { transform: 'translateY(400%)' },
         },
+        fadeIn: {
+          '0%': { opacity: '0' },
+          '100%': { opacity: '1' },
+        },
       },
       animation: {
         sonar: 'sonarPing 1.8s ease-out infinite',
@@ -122,6 +126,7 @@ export default {
         'drawer-in': 'drawerIn 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
         'fade-up': 'fadeUp 0.32s cubic-bezier(0.16, 1, 0.3, 1)',
         scanline: 'scanline 7s linear infinite',
+        'fade-in': 'fadeIn 0.2s ease-out',
       },
     },
   },
