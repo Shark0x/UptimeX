@@ -34,6 +34,9 @@ const INTERVALO_FROTA_MS = 15000;
 const INTERVALO_DASH_MS = 30000;
 const INTERVALO_STATUS_MS = 12000;
 
+// Máximo de avatares na tira de empresas OFF antes do "+N" (resto vai no popover).
+const MAX_AVATARES = 6;
+
 // Palco translúcido (deixa as linhas do fundo passarem, só desfocadas); painéis
 // mais "frosted" pra o texto/infо ficar calmo em cima — era o pedido do glass.
 const STAGE = 'rounded-2xl border border-white/[0.07] bg-deep-950/25 backdrop-blur-md shadow-glass';
@@ -298,6 +301,32 @@ function PainelFrotaSaude({ online, degradado, offline, semMonitor, offlineEmpre
           </span>
         ))}
       </div>
+
+      {offlineEmpresas.length > 0 && (
+        <div className="mt-4">
+          <p className="eyebrow mb-2">Acabaram de cair</p>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {offlineEmpresas.slice(0, MAX_AVATARES).map((e) => (
+              <button
+                key={e.id}
+                type="button"
+                onClick={() => aoSelecionar({ id: e.id, nome: e.nome, foto_url: e.foto_url, endereco: e.endereco })}
+                title={`${e.nome} · ${tempoDeQueda(e.offline_desde, agora) ?? 'em queda'}`}
+                aria-label={`Abrir ${e.nome}`}
+                className="relative rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-400"
+              >
+                <AvatarEmpresa empresa={e} />
+                <span className="pointer-events-none absolute inset-0 rounded-lg ring-1 ring-inset ring-offline/40" aria-hidden />
+              </button>
+            ))}
+            {offlineEmpresas.length > MAX_AVATARES && (
+              <span className="grid h-9 min-w-9 place-items-center rounded-lg border border-white/10 bg-white/[0.03] px-1.5 font-mono text-[11px] text-muted">
+                +{offlineEmpresas.length - MAX_AVATARES}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
     </section>
   );
 }
