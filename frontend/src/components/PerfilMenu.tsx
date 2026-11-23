@@ -93,8 +93,18 @@ export function PerfilMenu({ onLogout }: { onLogout: () => void }) {
     function aoClicarFora(e: PointerEvent) {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) setAberto(false);
     }
+    function aoPressionar(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setAberto(false);
+        containerRef.current?.querySelector('button')?.focus();
+      }
+    }
     document.addEventListener('pointerdown', aoClicarFora);
-    return () => document.removeEventListener('pointerdown', aoClicarFora);
+    document.addEventListener('keydown', aoPressionar);
+    return () => {
+      document.removeEventListener('pointerdown', aoClicarFora);
+      document.removeEventListener('keydown', aoPressionar);
+    };
   }, [aberto]);
 
   // Pop-up automático: ao carregar o topo autenticado, abre as novidades uma
@@ -161,16 +171,9 @@ export function PerfilMenu({ onLogout }: { onLogout: () => void }) {
 
       {aberto && (
         <div
-          aria-hidden
-          onClick={() => setAberto(false)}
-          className="fixed inset-0 z-50 bg-black/20 backdrop-blur-sm animate-fade-in"
-        />
-      )}
-
-      {aberto && (
-        <div
           role="menu"
-          className="absolute right-0 top-full mt-2 w-64 z-[60] glass-panel border-white/15 shadow-2xl overflow-hidden animate-fade-up"
+          aria-label="Meu perfil"
+          className="perfil-menu absolute right-0 top-full z-[60] mt-3 w-80 max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-2xl border border-white/15 bg-deep-900 shadow-2xl"
         >
           <div className="flex items-center gap-3 px-4 py-3.5 border-b border-white/[0.08] bg-deep-900/40">
             <Avatar nome={usuario.username} versao={usuario.avatar_url} tamanho={44} />

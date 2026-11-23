@@ -1,6 +1,7 @@
 import { coletarSnmp } from './collector';
 import { CredencialSnmp, NivelSnmpV3 } from './client';
 import { obterConfig } from '../configService';
+import { TrafegoServidor, InterfaceTrafegoServidor } from './trafegoServidor';
 
 // Coleta SNMP do PRÓPRIO servidor que roda o uptimeX, configurada na tela de
 // Configurações (Admin). A config vive na tabela chave-valor `configuracoes`
@@ -33,6 +34,7 @@ export interface ServidorSnapshot {
   sys_uptime_ticks: number | null;
   ultima_coleta_at: string | null;
   atrasada: boolean;
+  trafego_interfaces: InterfaceTrafegoServidor[];
 }
 
 interface ConfigServidor {
@@ -113,6 +115,9 @@ export function configPublicaServidor() {
 let snapshot: ServidorSnapshot | null = null;
 let geracao = 0;
 let timer: NodeJS.Timeout | null = null;
+const trafego = new TrafegoServidor();
+let identidadeHost = '';
+let coletaEmCurso: Promise<ServidorSnapshot | null> | null = null;
 
 export function obterSnapshotServidor(): ServidorSnapshot | null {
   return snapshot;
@@ -123,20 +128,32 @@ function vazio(c: ConfigServidor, status: string, erro: string | null, at: strin
     id: 0, nome: c.nome, ip: c.host || null, status, erro,
     cpu_pct: null, cpu_cores: null, memoria_pct: null, memoria_uso_bytes: null, memoria_total_bytes: null,
     disco_pct: null, disco_uso_bytes: null, disco_total_bytes: null,
-    sys_uptime_ticks: null, ultima_coleta_at: at, atrasada: at != null,
+    sys_uptime_ticks: null, ultima_coleta_at: at, atrasada: at != null, trafego_interfaces: [],
   };
 }
 
 export async function coletarServidorAgora(): Promise<ServidorSnapshot | null> {
+  if (coletaEmCurso) return coletaEmCurso;
+  coletaEmCurso = executarColeta();
+  try { return await coletaEmCurso; } finally { coletaEmCurso = null; }
+}
+
+async function executarColeta(): Promise<ServidorSnapshot | null> {
   const c = lerConfig();
+  const identidade = JSON.stringify(c);
+  if (identidade !== identidadeHost) { trafego.limpar(); identidadeHost = identidade; }
   if (!c.ativo || !c.host.trim() || !temCredencial(c)) {
+    trafego.limpar();
     snapshot = null;
     return null;
   }
   const agora = new Date().toISOString();
   try {
     const r = await coletarSnmp(c.host.trim(), construirCredencial(c), { porta: c.porta, timeoutMs: 4000, retries: 1 });
+    // Uma coleta antiga nao pode publicar dados de um host/config ja trocado.
+    if (JSON.stringify(lerConfig()) !== identidade) { trafego.limpar(); snapshot = null; return null; }
     if (!r.alcancavel) {
+      trafego.limpar();
       snapshot = vazio(c, 'erro', r.erro ?? 'Sem resposta do servidor.', agora);
     } else {
       snapshot = {
@@ -145,9 +162,11 @@ export async function coletarServidorAgora(): Promise<ServidorSnapshot | null> {
         memoria_pct: r.recursos.memoriaPct, memoria_uso_bytes: r.recursos.memoriaUsoBytes, memoria_total_bytes: r.recursos.memoriaTotalBytes,
         disco_pct: r.recursos.discoPct, disco_uso_bytes: r.recursos.discoUsoBytes, disco_total_bytes: r.recursos.discoTotalBytes,
         sys_uptime_ticks: r.sysUptimeTicks, ultima_coleta_at: agora, atrasada: false,
+        trafego_interfaces: trafego.atualizar(r, Date.now()),
       };
     }
   } catch (e) {
+    trafego.limpar();
     snapshot = vazio(c, 'erro', e instanceof Error ? e.message : 'Falha na coleta.', agora);
   }
   return snapshot;

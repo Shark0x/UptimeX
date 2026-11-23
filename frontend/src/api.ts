@@ -447,6 +447,14 @@ export interface StatusServidor {
   sys_uptime_ticks: number | null;
   ultima_coleta_at: string | null;
   atrasada: boolean;
+  trafego_interfaces?: Array<{
+    if_index: number;
+    nome: string;
+    tipo: number | null;
+    entrada_bps: number | null;
+    saida_bps: number | null;
+    historico: Array<{ timestamp: number; entrada_bps: number | null; saida_bps: number | null }>;
+  }>;
 }
 
 export interface StatusSistema {

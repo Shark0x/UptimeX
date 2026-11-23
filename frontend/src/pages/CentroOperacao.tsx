@@ -13,6 +13,8 @@ import {
 } from 'recharts';
 import { api, DashboardData, DashboardRange, Empresa, ResumoStatusEmpresa, StatusSistema } from '../api';
 import { EmpresaFoto } from '../components/EmpresaFoto';
+import { EmpresaContextMenu } from '../components/EmpresaContextMenu';
+import { TrafegoServidor } from '../components/TrafegoServidor';
 import { combinaBusca } from '../lib/busca';
 import { atualizarResumos, resumosEmCache } from '../lib/empresasSnapshot';
 
@@ -324,8 +326,6 @@ function PainelFrotaSaude({ online, degradado, offline, semMonitor, offlineEmpre
         <div
           ref={popContainerRef}
           className="relative mt-4"
-          onPointerEnter={(e) => { if (e.pointerType === 'mouse') setPopAberto(true); }}
-          onPointerLeave={(e) => { if (e.pointerType === 'mouse') setPopAberto(false); }}
         >
           <div className="mb-2 flex items-center justify-between gap-2">
             <p className="eyebrow">Acabaram de cair</p>
@@ -335,27 +335,34 @@ function PainelFrotaSaude({ online, degradado, offline, semMonitor, offlineEmpre
               aria-haspopup="dialog"
               aria-expanded={popAberto}
               aria-label="Ver todas as empresas em queda"
-              className="grid h-7 w-7 place-items-center rounded-lg border border-white/10 text-muted transition-colors hover:bg-white/[0.06] hover:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-400"
+              className="grid h-10 w-10 place-items-center rounded-lg border border-white/10 text-slate-300 transition-colors hover:bg-white/[0.06] hover:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-400"
             >
               <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <circle cx="12" cy="12" r="9" /><path d="M12 11v5" /><path d="M12 8h.01" />
+                <circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" />
               </svg>
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {offlineEmpresas.slice(0, MAX_AVATARES).map((e) => (
+              <div key={e.id} className="flex min-w-0 items-center gap-1 rounded-xl border border-white/10 bg-deep-900/60 p-1.5">
               <button
-                key={e.id}
                 type="button"
                 onClick={() => aoSelecionar({ id: e.id, nome: e.nome, foto_url: e.foto_url, endereco: e.endereco })}
                 title={`${e.nome} · ${tempoDeQueda(e.offline_desde, agora) ?? 'em queda'}`}
                 aria-label={`Abrir ${e.nome}`}
-                className="relative rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-400"
+                className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-400"
               >
                 <AvatarEmpresa empresa={e} />
-                <span className="pointer-events-none absolute inset-0 rounded-lg ring-1 ring-inset ring-offline/40" aria-hidden />
+                <span className="min-w-0">
+                  <span className="block truncate font-grotesk text-xs font-semibold text-slate-100">{e.nome}</span>
+                  <span className="mt-0.5 block font-mono text-[10px] text-slate-400">{Number(e.offline)} fora</span>
+                </span>
               </button>
+              <div className="[&_button]:h-11 [&_button]:w-11">
+                <EmpresaContextMenu empresa={e} itens={[{ label: 'Abrir empresa', action: () => aoSelecionar({ id: e.id, nome: e.nome, foto_url: e.foto_url, endereco: e.endereco }) }]} />
+              </div>
+              </div>
             ))}
             {offlineEmpresas.length > MAX_AVATARES && (
               <button
@@ -373,7 +380,7 @@ function PainelFrotaSaude({ online, degradado, offline, semMonitor, offlineEmpre
             <div
               role="dialog"
               aria-label="Empresas em queda"
-              className="absolute right-0 top-full z-50 mt-2 max-h-72 w-72 max-w-[calc(100vw-2rem)] overflow-y-auto glass-panel border-white/15 p-1.5 shadow-2xl animate-fade-in"
+              className="absolute right-0 top-full z-50 mt-2 max-h-80 w-80 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border border-white/15 bg-deep-900 p-2 shadow-2xl animate-fade-in"
             >
               {offlineEmpresas.map((e) => {
                 const queda = tempoDeQueda(e.offline_desde, agora);
@@ -539,6 +546,7 @@ function PainelSistema({ status }: { status: StatusSistema | null }) {
             <span>uptime do host {fmtUptimeTicks(srv.sys_uptime_ticks)}</span>
             <span style={{ color: srv.atrasada ? COR_WARN : COR_ONLINE }}>{srv.atrasada ? 'coleta atrasada' : 'coleta ao vivo'}</span>
           </div>
+          <TrafegoServidor servidor={srv} />
         </div>
       ) : (
         <p className="py-5 text-center font-mono text-xs text-muted">Sem telemetria de servidor (SNMP).</p>

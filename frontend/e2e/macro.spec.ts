@@ -68,16 +68,36 @@ test('visão macro prioriza incidentes e mantém o layout responsivo', async ({ 
   await expect(page.getByRole('heading', { name: 'Centro de Comando', exact: true })).toBeVisible();
   await expect(page.getByText('Saúde da frota', { exact: true })).toBeVisible();
   await expect(page.getByText('Acabaram de cair', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Backbone Norte/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Abrir Backbone Norte', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Menu de ações para Backbone Norte', exact: true }).click();
+  await expect(page.getByRole('menuitem', { name: 'Abrir empresa', exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
   const abrirQuedas = page.getByRole('button', { name: 'Ver todas as empresas em queda', exact: true });
-  if (testInfo.project.name === 'desktop-chromium') await abrirQuedas.hover();
-  else await abrirQuedas.click();
+  await abrirQuedas.click();
   const quedas = page.getByRole('dialog', { name: 'Empresas em queda' });
   await expect(quedas).toBeVisible();
   await expect(quedas.getByRole('button')).toHaveCount(3);
   await expect(quedas.getByRole('button').first()).toContainText('Distribuidora Atlântico');
   await page.keyboard.press('Escape');
   await expect(quedas).not.toBeVisible();
+  await page.getByTitle('Meu perfil', { exact: true }).click();
+  const perfil = page.getByRole('menu', { name: 'Meu perfil', exact: true });
+  await expect(perfil.getByRole('button', { name: 'Alterar senha', exact: true })).toBeVisible();
+  const medidasPerfil = await perfil.evaluate(el => ({
+    width: el.getBoundingClientRect().width,
+    right: el.getBoundingClientRect().right,
+    viewport: innerWidth,
+    background: getComputedStyle(el).backgroundColor,
+    avatarHeight: Array.from(el.querySelectorAll('button')).find(b => b.textContent?.includes('Trocar avatar'))?.getBoundingClientRect().height ?? 0,
+  }));
+  expect(medidasPerfil.width).toBeGreaterThanOrEqual(Math.min(320, medidasPerfil.viewport - 32));
+  expect(medidasPerfil.right).toBeLessThanOrEqual(medidasPerfil.viewport);
+  expect(medidasPerfil.background).not.toContain('rgba');
+  expect(medidasPerfil.avatarHeight).toBeGreaterThanOrEqual(44);
+  await page.screenshot({ path: testInfo.outputPath('perfil-legivel.png'), fullPage: true });
+  await page.keyboard.press('Escape');
+  await expect(perfil).not.toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('comando-empresas.png'), fullPage: true });
   await page.getByRole('button', { name: 'Frota', exact: true }).click();
   await expect(page.locator('.macro-company-card')).toHaveCount(12);
   const filtro = page.getByRole('group', { name: 'Filtrar por estado' });

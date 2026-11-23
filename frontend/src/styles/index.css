@@ -2,6 +2,14 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Menu de conta: superficie opaca para separar as acoes da telemetria atras. */
+.perfil-menu > .p-1\.5 > button,
+.perfil-menu > .p-1\.5 > a {
+  min-height: 44px;
+  padding: 11px 14px;
+  gap: 12px;
+}
+
 /* ================= TEMAS =================
    Os tokens deep/slate/muted/white (tailwind.config.js) apontam para estas
    variáveis (RGB separado por espaço). Trocar `data-theme` no <html> repinta o

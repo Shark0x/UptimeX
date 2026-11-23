@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { pool } from '../db/pool';
 import { authMiddleware } from '../middleware/auth';
 import { obterSnapshotServidor } from '../services/snmp/servidorSistema';
+import { trafegoServidorPersistido } from '../services/snmp/trafegoServidorPersistido';
 
 // Status do sistema para a Home: saúde do backend, do banco e do servidor
 // (CPU/memória/disco). O servidor vem da coleta configurada em Configurações
@@ -39,6 +40,13 @@ export function criarStatusRouter() {
             LIMIT 1`
         );
         servidor = rows[0] || null;
+        if (rows[0]) {
+          rows[0].trafego_interfaces = [];
+          if (!rows[0].atrasada) {
+            try { rows[0].trafego_interfaces = await trafegoServidorPersistido(Number(rows[0].id)); }
+            catch { /* Falha de trafego nao deve esconder CPU/memoria/disco. */ }
+          }
+        }
       } catch {
         servidor = null;
       }
