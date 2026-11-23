@@ -2,6 +2,7 @@ import { coletarSnmp } from './collector';
 import { CredencialSnmp, NivelSnmpV3 } from './client';
 import { obterConfig } from '../configService';
 import { TrafegoServidor, InterfaceTrafegoServidor } from './trafegoServidor';
+import { erroCredencialSnmp } from './credenciais';
 
 // Coleta SNMP do PRÓPRIO servidor que roda o uptimeX, configurada na tela de
 // Configurações (Admin). A config vive na tabela chave-valor `configuracoes`
@@ -118,6 +119,7 @@ let timer: NodeJS.Timeout | null = null;
 const trafego = new TrafegoServidor();
 let identidadeHost = '';
 let coletaEmCurso: Promise<ServidorSnapshot | null> | null = null;
+let ultimaValida: ServidorSnapshot | null = null;
 
 export function obterSnapshotServidor(): ServidorSnapshot | null {
   return snapshot;
@@ -141,20 +143,25 @@ export async function coletarServidorAgora(): Promise<ServidorSnapshot | null> {
 async function executarColeta(): Promise<ServidorSnapshot | null> {
   const c = lerConfig();
   const identidade = JSON.stringify(c);
-  if (identidade !== identidadeHost) { trafego.limpar(); identidadeHost = identidade; }
-  if (!c.ativo || !c.host.trim() || !temCredencial(c)) {
+  if (identidade !== identidadeHost) { trafego.limpar(); ultimaValida = null; identidadeHost = identidade; }
+  if (!c.ativo) {
     trafego.limpar();
     snapshot = null;
     return null;
   }
   const agora = new Date().toISOString();
+  const erroConfig = !c.host.trim() ? 'Informe o IP do servidor SNMP.' : erroCredencialSnmp(construirCredencial(c));
+  if (erroConfig) { snapshot = vazio(c, 'erro', erroConfig, agora); return snapshot; }
+  const falha = (erro: string) => ultimaValida
+    ? { ...ultimaValida, status: 'erro', erro, atrasada: true, trafego_interfaces: [] }
+    : vazio(c, 'erro', erro, agora);
   try {
     const r = await coletarSnmp(c.host.trim(), construirCredencial(c), { porta: c.porta, timeoutMs: 4000, retries: 1 });
     // Uma coleta antiga nao pode publicar dados de um host/config ja trocado.
     if (JSON.stringify(lerConfig()) !== identidade) { trafego.limpar(); snapshot = null; return null; }
     if (!r.alcancavel) {
       trafego.limpar();
-      snapshot = vazio(c, 'erro', r.erro ?? 'Sem resposta do servidor.', agora);
+      snapshot = falha(r.erro === 'Request timed out' ? 'O agente SNMP nao respondeu. Confira as senhas, protocolos e o acesso UDP 161.' : r.erro ?? 'Sem resposta do servidor.');
     } else {
       snapshot = {
         id: 0, nome: c.nome, ip: c.host.trim(), status: 'ok', erro: null,
@@ -164,10 +171,11 @@ async function executarColeta(): Promise<ServidorSnapshot | null> {
         sys_uptime_ticks: r.sysUptimeTicks, ultima_coleta_at: agora, atrasada: false,
         trafego_interfaces: trafego.atualizar(r, Date.now()),
       };
+      ultimaValida = snapshot;
     }
   } catch (e) {
     trafego.limpar();
-    snapshot = vazio(c, 'erro', e instanceof Error ? e.message : 'Falha na coleta.', agora);
+    snapshot = falha(e instanceof Error ? e.message : 'Falha na coleta.');
   }
   return snapshot;
 }

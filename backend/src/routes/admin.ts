@@ -3,7 +3,8 @@ import { pool } from '../db/pool';
 import { authMiddleware, requireRole } from '../middleware/auth';
 import { telegramConfigurado } from '../services/telegramService';
 import { statusChavesMcp } from '../services/mcpKeyService';
-import { salvarConfig } from '../services/configService';
+import { salvarConfig, obterConfig } from '../services/configService';
+import { erroCredencialSnmp } from '../services/snmp/credenciais';
 import { validateBody } from '../middleware/validate';
 import { servidorSnmpSchema } from '../validation/schemas';
 import {
@@ -83,6 +84,15 @@ adminRouter.put('/servidor-snmp', validateBody(servidorSnmpSchema), async (req, 
   const host = String(b.host || '').trim();
   if (ativo && !host) return res.status(400).json({ erro: 'Informe o host/IP do servidor.' });
   if (porta < 1 || porta > 65535) return res.status(400).json({ erro: 'Porta SNMP inválida.' });
+  const erroCredencial = erroCredencialSnmp({
+    versao,
+    comunidade: b.comunidade?.trim() || obterConfig('srv_comunidade'),
+    usuario: b.snmp_usuario,
+    nivel: b.snmp_nivel || 'authPriv',
+    authSenha: b.snmp_auth_senha?.trim() || obterConfig('srv_auth_senha'),
+    privSenha: b.snmp_priv_senha?.trim() || obterConfig('srv_priv_senha'),
+  });
+  if (ativo && erroCredencial) return res.status(400).json({ erro: erroCredencial });
 
   const entradas: Record<string, string> = {
     srv_ativo: ativo ? '1' : '0',

@@ -88,6 +88,16 @@ export function ServidorSnmpCard() {
       toast.erro('Informe o host/IP do servidor.');
       return;
     }
+    if (ativo && versao === 'v3' && nivel !== 'noAuthNoPriv') {
+      if ((authSenha.trim() && authSenha.trim().length < 8) || (!authSenha.trim() && !config?.auth_senha_definida)) {
+        toast.erro('Informe a senha de autenticacao do agente SNMPv3 (minimo 8 caracteres).');
+        return;
+      }
+      if (nivel === 'authPriv' && ((privSenha.trim() && privSenha.trim().length < 8) || (!privSenha.trim() && !config?.priv_senha_definida))) {
+        toast.erro('Informe a senha de privacidade do agente SNMPv3 (minimo 8 caracteres).');
+        return;
+      }
+    }
     setSalvando(true);
     try {
       const payload: ServidorSnmpPayload = {

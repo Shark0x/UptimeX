@@ -535,6 +535,11 @@ function PainelSistema({ status }: { status: StatusSistema | null }) {
 
       {srv ? (
         <div className="space-y-4">
+          {srv.erro && <div role="status" className="rounded-lg border border-amber-400/25 bg-amber-400/[0.06] p-3 text-xs leading-relaxed text-slate-200">
+            <p className="font-semibold">Falha na coleta SNMP do servidor</p>
+            <p className="mt-1">{srv.erro}</p>
+            {srv.cpu_pct != null && <p className="mt-1 text-slate-400">As métricas abaixo são da última coleta válida deste servidor.</p>}
+          </div>}
           <div className="grid grid-cols-[118px_1fr] items-center gap-4">
             <GaugeCpu pct={srv.cpu_pct} cores={srv.cpu_cores} />
             <div className="space-y-4">
