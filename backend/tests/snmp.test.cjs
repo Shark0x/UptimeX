@@ -200,6 +200,22 @@ test('extrairMetricasRecursos: extrai RAM e Disco de servidor via hrStorageTable
   assert.equal(extrairMetricasRecursos(colunas, escalares).memoriaPct, 50.0);
 });
 
+test('extrairMetricasRecursos: lê Available memory na hrStorage quando o agente não expõe memSysAvail', () => {
+  const vb = (value) => ({ oid: 'x', type: 2, value });
+  const colunas = new Map([
+    [COL.hrStorageType, new Map([[1, vb(HR_STORAGE_TYPE.ram)], [11, vb('1.3.6.1.2.1.25.2.1.1')]])],
+    [COL.hrStorageDescr, new Map([[1, vb('Physical memory')], [11, vb('Available memory')]])],
+    [COL.hrStorageAllocationUnits, new Map([[1, vb(1024)], [11, vb(1024)]])],
+    [COL.hrStorageSize, new Map([[1, vb(32_909_868)], [11, vb(29_671_100)]])],
+    [COL.hrStorageUsed, new Map([[1, vb(30_871_964)], [11, vb(0)]])],
+  ]);
+
+  const rec = extrairMetricasRecursos(colunas, new Map());
+  assert.equal(rec.memoriaTotalBytes, 32_909_868 * 1024);
+  assert.equal(rec.memoriaUsoBytes, 3_238_768 * 1024);
+  assert.equal(rec.memoriaPct, 9.8);
+});
+
 test('extrairMetricasRecursos: lê MemAvailable e RAM total em Counter64 sem hrStorage', () => {
   const counter64 = (value) => {
     const buffer = Buffer.alloc(8);

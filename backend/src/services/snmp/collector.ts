@@ -244,13 +244,14 @@ export function extrairMetricasRecursos(
 
   let memoriaUsoBytes: number | null = null;
   let memoriaTotalBytes: number | null = null;
+  let memoriaDisponivelTabelaBytes: number | null = null;
 
   const storageIndices = new Set<number>();
   for (const m of [tipos, descrs, sizes, useds]) {
     for (const k of m.keys()) storageIndices.add(k);
   }
 
-  // Procura entrada de RAM física
+  // Net-SNMP também publica MemAvailable como tamanho da linha Available memory.
   for (const idx of storageIndices) {
     const tipoOid = textoVarbind(tipos.get(idx)) || '';
     const descr = textoVarbind(descrs.get(idx)) || '';
@@ -258,15 +259,19 @@ export function extrairMetricasRecursos(
     const sizeUnits = numeroVarbind(sizes.get(idx));
     const usedUnits = numeroVarbind(useds.get(idx));
 
+    if (/^available memory$/i.test(descr.trim()) && sizeUnits != null && sizeUnits >= 0) {
+      memoriaDisponivelTabelaBytes = sizeUnits * unit;
+      continue;
+    }
+
     const ehRamPorTipo = tipoOid === HR_STORAGE_TYPE.ram || tipoOid.endsWith('.1.25.2.1.2');
     const ehRamPorNome =
       /(physical memory|real memory|main memory|system ram|mem[oó]ria f[ií]sica|^ram$)/i.test(descr) &&
       !/(virtual|swap|buffer|cache)/i.test(descr);
 
-    if ((ehRamPorTipo || ehRamPorNome) && sizeUnits != null && sizeUnits > 0 && usedUnits != null && usedUnits >= 0) {
+    if (memoriaTotalBytes == null && (ehRamPorTipo || ehRamPorNome) && sizeUnits != null && sizeUnits > 0 && usedUnits != null && usedUnits >= 0) {
       memoriaTotalBytes = sizeUnits * unit;
       memoriaUsoBytes = usedUnits * unit;
-      break;
     }
   }
 
@@ -282,13 +287,14 @@ export function extrairMetricasRecursos(
 
   // MemAvailable inclui a memória que o kernel pode recuperar do cache.
   const disponivelKb = numeroVarbind(escalares.get(OID.memSysAvail));
+  const disponivelBytes = disponivelKb == null ? memoriaDisponivelTabelaBytes : disponivelKb * 1024;
   const total64Kb = numeroVarbind(escalares.get(OID.memTotalRealX));
   const totalSistemaBytes = total64Kb != null && total64Kb > 0 ? total64Kb * 1024 : memoriaTotalBytes;
   if (totalSistemaBytes != null && totalSistemaBytes > 0 && Number.isSafeInteger(totalSistemaBytes)
-      && disponivelKb != null && disponivelKb >= 0 && Number.isSafeInteger(disponivelKb)
-      && disponivelKb * 1024 <= totalSistemaBytes) {
+      && disponivelBytes != null && disponivelBytes >= 0 && Number.isSafeInteger(disponivelBytes)
+      && disponivelBytes <= totalSistemaBytes) {
     memoriaTotalBytes = totalSistemaBytes;
-    memoriaUsoBytes = totalSistemaBytes - disponivelKb * 1024;
+    memoriaUsoBytes = totalSistemaBytes - disponivelBytes;
   }
 
   const memoriaPct = memoriaTotalBytes != null && memoriaUsoBytes != null
