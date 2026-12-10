@@ -188,6 +188,34 @@ test('extrairMetricasRecursos: extrai RAM e Disco de servidor via hrStorageTable
   assert.equal(rec.discoTotalBytes, 25_000_000 * 4096);
   assert.equal(rec.discoUsoBytes, 10_000_000 * 4096);
   assert.equal(rec.discoPct, 40.0);
+
+  escalares.set(OID.memSysAvail, vb(14_680_064)); // 14 GiB disponíveis incluindo cache recuperável
+  const recComMemoriaDisponivel = extrairMetricasRecursos(colunas, escalares);
+  assert.equal(recComMemoriaDisponivel.memoriaTotalBytes, 16 * 1024 ** 3);
+  assert.equal(recComMemoriaDisponivel.memoriaUsoBytes, 2 * 1024 ** 3);
+  assert.equal(recComMemoriaDisponivel.memoriaPct, 12.5);
+  assert.equal(recComMemoriaDisponivel.discoPct, 40.0);
+
+  escalares.set(OID.memSysAvail, vb(16_777_217));
+  assert.equal(extrairMetricasRecursos(colunas, escalares).memoriaPct, 50.0);
+});
+
+test('extrairMetricasRecursos: lê MemAvailable e RAM total em Counter64 sem hrStorage', () => {
+  const counter64 = (value) => {
+    const buffer = Buffer.alloc(8);
+    buffer.writeBigUInt64BE(BigInt(value));
+    return { oid: 'x', type: 70, value: buffer };
+  };
+  const totalKb = 4 * 1024 ** 3;
+  const escalares = new Map([
+    ['1.3.6.1.4.1.2026.4.20.0', counter64(totalKb)],
+    ['1.3.6.1.4.1.2026.4.27.0', counter64(totalKb * 0.75)],
+  ]);
+
+  const rec = extrairMetricasRecursos(new Map(), escalares);
+  assert.equal(rec.memoriaTotalBytes, totalKb * 1024);
+  assert.equal(rec.memoriaUsoBytes, totalKb * 256);
+  assert.equal(rec.memoriaPct, 25);
 });
 
 test('extrairMetricasRecursos: usa fallbacks UCD-SNMP quando HOST-RESOURCES ausente', () => {

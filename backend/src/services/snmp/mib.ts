@@ -10,11 +10,13 @@ export const OID = {
   sysName: '1.3.6.1.2.1.1.5.0',
   sysLocation: '1.3.6.1.2.1.1.6.0',
   ifNumber: '1.3.6.1.2.1.2.1.0',
-  // Fallbacks para CPU e Memória (quando HOST-RESOURCES-MIB não estiver disponível)
+  // Métricas UCD-SNMP de CPU e memória
   ssCpuIdle: '1.3.6.1.4.1.2026.11.11.0', // UCD-SNMP CPU ociosa (%)
   memTotalReal: '1.3.6.1.4.1.2026.4.5.0', // UCD-SNMP RAM total (kB)
-  memAvailReal: '1.3.6.1.4.1.2026.4.6.0', // UCD-SNMP RAM disponível (kB)
-  memTotalFree: '1.3.6.1.4.1.2026.4.11.0', // UCD-SNMP RAM livre (kB)
+  memAvailReal: '1.3.6.1.4.1.2026.4.6.0', // MemFree no Linux (kB)
+  memTotalFree: '1.3.6.1.4.1.2026.4.11.0', // Memória livre, pode incluir swap (kB)
+  memTotalRealX: '1.3.6.1.4.1.2026.4.20.0', // RAM total em 64 bits (kB)
+  memSysAvail: '1.3.6.1.4.1.2026.4.27.0', // MemAvailable no Linux (kB)
   cpmCPUTotal5minRev: '1.3.6.1.4.1.9.9.109.1.1.1.1.8.1', // Cisco CPU 5 min
   mtxrProcessorLoad: '1.3.6.1.4.1.14988.1.1.1.3.1.1.1', // MikroTik CPU load
 } as const;

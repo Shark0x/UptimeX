@@ -244,7 +244,6 @@ export function extrairMetricasRecursos(
 
   let memoriaUsoBytes: number | null = null;
   let memoriaTotalBytes: number | null = null;
-  let memoriaPct: number | null = null;
 
   const storageIndices = new Set<number>();
   for (const m of [tipos, descrs, sizes, useds]) {
@@ -267,23 +266,34 @@ export function extrairMetricasRecursos(
     if ((ehRamPorTipo || ehRamPorNome) && sizeUnits != null && sizeUnits > 0 && usedUnits != null && usedUnits >= 0) {
       memoriaTotalBytes = sizeUnits * unit;
       memoriaUsoBytes = usedUnits * unit;
-      memoriaPct = Math.min(100, Math.max(0, Math.round((memoriaUsoBytes / memoriaTotalBytes) * 1000) / 10));
       break;
     }
   }
 
   // Fallback de memória: UCD-SNMP (memTotalReal / memAvailReal / memTotalFree)
-  if (memoriaTotalBytes == null) {
-    const totalKb = numeroVarbind(escalares.get(OID.memTotalReal));
+  const totalKb = numeroVarbind(escalares.get(OID.memTotalReal));
+  if (memoriaTotalBytes == null && totalKb != null && totalKb > 0) {
     const availKb = numeroVarbind(escalares.get(OID.memAvailReal)) ?? numeroVarbind(escalares.get(OID.memTotalFree));
-    if (totalKb != null && totalKb > 0) {
-      memoriaTotalBytes = totalKb * 1024;
-      if (availKb != null && availKb >= 0) {
-        memoriaUsoBytes = Math.max(0, (totalKb - availKb) * 1024);
-        memoriaPct = Math.min(100, Math.max(0, Math.round((memoriaUsoBytes / memoriaTotalBytes) * 1000) / 10));
-      }
+    memoriaTotalBytes = totalKb * 1024;
+    if (availKb != null && availKb >= 0) {
+      memoriaUsoBytes = Math.max(0, (totalKb - availKb) * 1024);
     }
   }
+
+  // MemAvailable inclui a memória que o kernel pode recuperar do cache.
+  const disponivelKb = numeroVarbind(escalares.get(OID.memSysAvail));
+  const total64Kb = numeroVarbind(escalares.get(OID.memTotalRealX));
+  const totalSistemaBytes = total64Kb != null && total64Kb > 0 ? total64Kb * 1024 : memoriaTotalBytes;
+  if (totalSistemaBytes != null && totalSistemaBytes > 0 && Number.isSafeInteger(totalSistemaBytes)
+      && disponivelKb != null && disponivelKb >= 0 && Number.isSafeInteger(disponivelKb)
+      && disponivelKb * 1024 <= totalSistemaBytes) {
+    memoriaTotalBytes = totalSistemaBytes;
+    memoriaUsoBytes = totalSistemaBytes - disponivelKb * 1024;
+  }
+
+  const memoriaPct = memoriaTotalBytes != null && memoriaUsoBytes != null
+    ? Math.min(100, Math.max(0, Math.round((memoriaUsoBytes / memoriaTotalBytes) * 1000) / 10))
+    : null;
 
   // 3. Discos Fixos (hrStorageFixedDisk ou partições /, C:, etc.)
   let totalDiscoAcc = 0;
@@ -364,6 +374,8 @@ export async function coletarSnmp(
       OID.memTotalReal,
       OID.memAvailReal,
       OID.memTotalFree,
+      OID.memTotalRealX,
+      OID.memSysAvail,
       OID.cpmCPUTotal5minRev,
       OID.mtxrProcessorLoad,
     ]);
